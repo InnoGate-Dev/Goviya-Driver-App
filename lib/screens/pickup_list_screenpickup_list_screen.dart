@@ -42,7 +42,7 @@ class _PickupListScreenState extends State<PickupListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppConstants.backgroundColor,
+      //backgroundColor: AppConstants.backgroundColor,
       appBar: const CustomAppBar(title: 'Pickup List'),
       body: Column(
         children: [

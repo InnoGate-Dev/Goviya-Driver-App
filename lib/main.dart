@@ -24,7 +24,43 @@ class LogisticsApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const DashboardScreen(),
+      home: const SplashScreen(),
+    );
+  }
+}
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _navigateToDashboard();
+  }
+
+  Future<void> _navigateToDashboard() async {
+    await Future.delayed(const Duration(seconds: 3)); // Adjust splash duration
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const DashboardScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white, // Background color for splash
+      body: Center(
+        child: Image.asset(
+          'assets/logo.png',
+          width: 200,
+          height: 200,
+        ),
+      ),
     );
   }
 }

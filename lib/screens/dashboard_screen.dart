@@ -22,7 +22,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppConstants.backgroundColor,
+      //backgroundColor: AppConstants.backgroundColor,
       // Remove the app bar from here completely
       body: IndexedStack(
         index: _selectedIndex,
@@ -58,7 +58,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Create a separate page widget for dashboard with its own app bar
   Widget _buildDashboardPage() {
     return Scaffold(
-      backgroundColor: AppConstants.backgroundColor,
+     // backgroundColor: AppConstants.backgroundColor,
       appBar: CustomAppBar(
         title: 'Dashboard',
         actions: [
