@@ -4,9 +4,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
+
+  WidgetsFlutterBinding.ensureInitialized();
+
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
   runApp(const LogisticsApp());
 }
 
@@ -49,16 +53,18 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _navigateToDashboard() async {
-    await Future.delayed(const Duration(seconds: 3)); // Adjust splash duration
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-    );
+    await Future.delayed(const Duration(seconds: 3)); // Wait for splash
+    if (mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginPage()),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white, // Background color for splash
+      backgroundColor: Colors.white,
       body: Center(
         child: Image.asset(
           'assets/logo.png',
