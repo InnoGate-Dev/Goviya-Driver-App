@@ -15,9 +15,9 @@ class PickupCard extends StatelessWidget {
   Color _getStatusColor() {
     switch (item.status) {
       case PickupStatus.pending:
-        return Colors.orange;
+        return AppConstants.warningColor;
       case PickupStatus.inProgress:
-        return AppConstants.primaryColor;
+        return AppConstants.infoColor;
       case PickupStatus.completed:
         return AppConstants.successColor;
       case PickupStatus.failed:
@@ -41,13 +41,13 @@ class PickupCard extends StatelessWidget {
   IconData _getStatusIcon() {
     switch (item.status) {
       case PickupStatus.pending:
-        return Icons.schedule;
+        return Icons.schedule_rounded;
       case PickupStatus.inProgress:
-        return Icons.local_shipping;
+        return Icons.local_shipping_rounded;
       case PickupStatus.completed:
-        return Icons.check_circle;
+        return Icons.check_circle_rounded;
       case PickupStatus.failed:
-        return Icons.error;
+        return Icons.error_rounded;
     }
   }
 
@@ -65,11 +65,11 @@ class PickupCard extends StatelessWidget {
   Color _getPriorityColor() {
     switch (item.priority) {
       case 3:
-        return Colors.red;
+        return AppConstants.errorColor;
       case 2:
-        return Colors.orange;
+        return AppConstants.warningColor;
       default:
-        return Colors.grey;
+        return AppConstants.textSecondary;
     }
   }
 
@@ -86,28 +86,21 @@ class PickupCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(
         horizontal: AppConstants.defaultPadding,
-        vertical: 6,
+        vertical: 8,
       ),
       child: Card(
-        elevation: 6,
-        shadowColor: _getStatusColor().withOpacity(0.2),
+        elevation: AppConstants.cardElevation,
+        shadowColor: _getStatusColor().withOpacity(0.15),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppConstants.borderRadius),
         ),
+        color: AppConstants.cardColor,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppConstants.borderRadius),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-                colors: [
-                  Colors.white,
-                  _getStatusColor().withOpacity(0.02),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              borderRadius: BorderRadius.circular(AppConstants.borderRadius),
               border: Border(
                 left: BorderSide(
                   color: _getStatusColor(),
@@ -132,20 +125,22 @@ class PickupCard extends StatelessWidget {
                               item.title,
                               style: const TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: AppConstants.textPrimary,
-                                letterSpacing: -0.3,
+                                letterSpacing: -0.2,
+                                height: 1.2,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             Text(
                               item.description,
                               style: TextStyle(
-                                color: AppConstants.textSecondary.withOpacity(0.8),
+                                color: AppConstants.textSecondary.withOpacity(0.9),
                                 fontSize: 14,
-                                height: 1.3,
+                                height: 1.4,
+                                letterSpacing: 0.1,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -153,15 +148,15 @@ class PickupCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 16),
                       // Status badge with icon
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: _getStatusColor().withOpacity(0.1),
+                          color: _getStatusColor().withOpacity(0.12),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: _getStatusColor().withOpacity(0.3),
+                            color: _getStatusColor().withOpacity(0.2),
                             width: 1,
                           ),
                         ),
@@ -170,17 +165,17 @@ class PickupCard extends StatelessWidget {
                           children: [
                             Icon(
                               _getStatusIcon(),
-                              size: 14,
+                              size: 16,
                               color: _getStatusColor(),
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 6),
                             Text(
                               _getStatusText(),
                               style: TextStyle(
                                 color: _getStatusColor(),
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                letterSpacing: 0.3,
+                                letterSpacing: 0.2,
                               ),
                             ),
                           ],
@@ -189,15 +184,23 @@ class PickupCard extends StatelessWidget {
                     ],
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
 
                   // Divider
                   Container(
                     height: 1,
-                    color: Colors.grey.withOpacity(0.1),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          AppConstants.textSecondary.withOpacity(0.1),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
 
                   // Location and time info
                   Row(
@@ -209,38 +212,43 @@ class PickupCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: AppConstants.primaryColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppConstants.primaryColor.withOpacity(0.2),
+                                  width: 1,
+                                ),
                               ),
                               child: Icon(
-                                Icons.location_on,
-                                size: 16,
+                                Icons.location_on_rounded,
+                                size: 18,
                                 color: AppConstants.primaryColor,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Location',
+                                    'LOCATION',
                                     style: TextStyle(
                                       color: AppConstants.textSecondary.withOpacity(0.7),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w500,
-                                      letterSpacing: 0.5,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 4),
                                   Text(
                                     item.address,
                                     style: const TextStyle(
                                       color: AppConstants.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w500,
+                                      height: 1.3,
                                     ),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
@@ -252,7 +260,7 @@ class PickupCard extends StatelessWidget {
                         ),
                       ),
 
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 20),
 
                       // Time section
                       Expanded(
@@ -260,38 +268,43 @@ class PickupCard extends StatelessWidget {
                         child: Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
+                                color: AppConstants.infoColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppConstants.infoColor.withOpacity(0.2),
+                                  width: 1,
+                                ),
                               ),
-                              child: const Icon(
-                                Icons.access_time,
-                                size: 16,
-                                color: Colors.blue,
+                              child: Icon(
+                                Icons.access_time_rounded,
+                                size: 18,
+                                color: AppConstants.infoColor,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Time',
+                                    'TIME',
                                     style: TextStyle(
                                       color: AppConstants.textSecondary.withOpacity(0.7),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w500,
-                                      letterSpacing: 0.5,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 4),
                                   Text(
                                     _getFormattedTime(),
                                     style: const TextStyle(
                                       color: AppConstants.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.2,
                                     ),
                                   ),
                                 ],
@@ -305,19 +318,19 @@ class PickupCard extends StatelessWidget {
 
                   // Priority badge (if high priority)
                   if (item.priority > 1) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             color: _getPriorityColor(),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
                                 color: _getPriorityColor().withOpacity(0.3),
-                                blurRadius: 4,
+                                blurRadius: 6,
                                 offset: const Offset(0, 2),
                               ),
                             ],
@@ -326,17 +339,17 @@ class PickupCard extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.priority_high,
-                                size: 12,
+                                Icons.priority_high_rounded,
+                                size: 14,
                                 color: Colors.white,
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 6),
                               Text(
                                 _getPriorityText(),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
                                   letterSpacing: 0.5,
                                 ),
                               ),
