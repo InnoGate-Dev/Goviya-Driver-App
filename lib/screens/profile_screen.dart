@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:goviya_driver/screens/login.dart';
 import '../util/constants.dart';
 import '../widgets/custom_app_bar.dart';
 import '../services/data_service.dart';
@@ -637,9 +638,12 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
             ElevatedButton(
               onPressed: () {
-                Navigator.of(context).pop();
-                HapticFeedback.mediumImpact();
-                _performLogout();
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LoginPage(),
+                  ),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,

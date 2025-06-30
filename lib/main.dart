@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/dashboard_screen.dart';
+import 'package:goviya_driver/screens/login.dart';
 
 void main() {
   runApp(const LogisticsApp());
@@ -11,7 +11,7 @@ class LogisticsApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Logistics Pro',
+      title: 'Goviya Logistics',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.blue,
@@ -46,7 +46,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _navigateToDashboard() async {
     await Future.delayed(const Duration(seconds: 3)); // Adjust splash duration
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      MaterialPageRoute(builder: (_) => const LoginPage()),
     );
   }
 
