@@ -31,7 +31,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+  firebase_core: ^3.13.1 # Latest is 3.13.0 (as of March 2025)
+  cloud_firestore: ^5.6.8
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
