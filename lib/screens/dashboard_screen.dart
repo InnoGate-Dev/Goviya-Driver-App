@@ -92,6 +92,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: 20),
                 Text(
                   'Welcome back, ${DataService.currentUser.name}!',
                   style: const TextStyle(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'dashboard_screen.dart';
+import 'forget_password.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -272,7 +273,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                             Center(
                               child: TextButton(
                                 onPressed: () {
-                                  // Handle forgot password
+                                  Navigator.of(context).pushAndRemoveUntil(
+                                    MaterialPageRoute(builder: (context) => ForgotPasswordScreen()),
+                                        (Route<dynamic> route) => false,);
+
                                 },
                                 child: const Text(
                                   'Forgot Password?',
