@@ -153,23 +153,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                               child: CircleAvatar(
                                 radius: 58,
                                 backgroundColor: AppConstants.primaryColor.withOpacity(0.1),
-                                child: DataService.currentUser.profileImage.isEmpty
-                                    ? Text(
-                                  DataService.currentUser.name.isNotEmpty
-                                      ? DataService.currentUser.name[0].toUpperCase()
-                                      : 'U',
-                                  style: TextStyle(
-                                    fontSize: 42,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppConstants.primaryColor,
-                                  ),
-                                )
-                                    : ClipRRect(
-                                  borderRadius: BorderRadius.circular(58),
-                                  child: Image.network(
-                                    DataService.currentUser.profileImage,
-                                    fit: BoxFit.cover,
-                                  ),
+                                child: Icon(
+                                  Icons.person,
+                                  size: 60,
+                                  color: AppConstants.primaryColor,
                                 ),
                               ),
                             ),
@@ -252,13 +239,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 size: 16,
                                 color: AppConstants.primaryColor,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 8),
                               Text(
-                                'ID: ${DataService.currentUser.employeeId}',
+                                'Driver ID: ${DataService.currentUser.id}',
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w600,
                                   color: AppConstants.primaryColor,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
@@ -276,6 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  // Rest of the methods remain unchanged...
   Widget _buildQuickStats() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -428,9 +416,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
               const SizedBox(height: 20),
               _buildDetailRow(
-                icon: Icons.badge_rounded,
-                label: 'Employee ID',
-                value: DataService.currentUser.employeeId,
+                icon: Icons.directions_car_rounded,
+                label: 'Plate Number',
+                value: DataService.currentUser.plateNumber,
                 isLast: true,
               ),
             ],
