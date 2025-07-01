@@ -1,4 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:goviya_driver/firebase/firebaseUserData.dart';
+import 'package:goviya_driver/models/user_model.dart';
+import 'package:goviya_driver/util/userData.dart';
 
 import 'dashboard_screen.dart';
 import 'forget_password.dart';
@@ -21,6 +25,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+
+  final _firebaseinstance = FirestoreUserService();
 
   @override
   void initState() {
@@ -49,6 +55,18 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     _animationController.forward();
   }
 
+  void _showErrorSnackBar(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _animationController.dispose();
@@ -63,21 +81,78 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
         _isLoading = true;
       });
 
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 2));
-
-      setState(() {
-        _isLoading = false;
-      });
-
-      // Navigate to Dashboard
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const DashboardScreen(),
-          ),
+      try {
+        final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
         );
+
+        if (credential.user != null) {
+          await _handleUserStatusCheck(credential.user!);
+        }
+      } on FirebaseAuthException catch (e) {
+        String errorMessage;
+        switch (e.code) {
+          case 'user-not-found':
+            errorMessage = 'No user found with this email address.';
+            break;
+          case 'wrong-password':
+            errorMessage = 'Incorrect password. Please try again.';
+            break;
+          case 'invalid-email':
+            errorMessage = 'Please enter a valid email address.';
+            break;
+          case 'user-disabled':
+            errorMessage = 'This account has been disabled.';
+            break;
+          case 'too-many-requests':
+            errorMessage = 'Too many failed login attempts. Please try again later.';
+            break;
+          case 'invalid-credential':
+            errorMessage = 'Invalid email or password. Please check your credentials.';
+            break;
+          case 'network-request-failed':
+            errorMessage = 'Network error. Please check your internet connection.';
+            break;
+          default:
+            errorMessage = 'Login failed: ${e.message ?? 'An unknown error occurred.'}';
+        }
+        _showErrorSnackBar(errorMessage);
+      } catch (e) {
+        _showErrorSnackBar('An unexpected error occurred: ${e.toString()}');
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
+    }
+  }
+
+  Future<void> _handleUserStatusCheck(User user) async {
+    try {
+      final userStatusResult = await _firebaseinstance.CheckIsDriverActive(user.uid);
+      if (userStatusResult == true) {
+        await saveUserId(user.uid);
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const DashboardScreen(),
+            ),
+          );
+        }
+      } else {
+        await FirebaseAuth.instance.signOut();
+        if (mounted) {
+          _showErrorSnackBar('Your driver account is not active. Please contact support.');
+        }
+      }
+    } catch (e) {
+      await FirebaseAuth.instance.signOut();
+      if (mounted) {
+        _showErrorSnackBar('Error checking user status: ${e.toString()}');
       }
     }
   }
@@ -137,15 +212,15 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                               ),
                             ],
                             border: Border.all(
-                              color: const Color(0xFF1B5E20), // Dark green border
+                              color: const Color(0xFF1B5E20),
                               width: 3,
                             ),
                           ),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16), // Slightly smaller than container to account for border
+                            borderRadius: BorderRadius.circular(16),
                             child: Image.asset(
                               "assets/logo.png",
-                              fit: BoxFit.cover, // Ensures the image fills the space
+                              fit: BoxFit.cover,
                             ),
                           ),
                         ),
@@ -266,17 +341,19 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
                         const SizedBox(height: 16),
 
-                        // Remember Me & Forgot Password
+                        // Forgot Password
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Center(
                               child: TextButton(
                                 onPressed: () {
-                                  Navigator.of(context).pushAndRemoveUntil(
-                                    MaterialPageRoute(builder: (context) => ForgotPasswordScreen()),
-                                        (Route<dynamic> route) => false,);
-
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => ForgotPasswordScreen(),
+                                    ),
+                                  );
                                 },
                                 child: const Text(
                                   'Forgot Password?',
@@ -286,7 +363,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                   ),
                                 ),
                               ),
-                              ),
+                            ),
                           ],
                         ),
 
@@ -327,7 +404,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                         ),
 
                         const SizedBox(height: 24),
-
                       ],
                     ),
                   ),
