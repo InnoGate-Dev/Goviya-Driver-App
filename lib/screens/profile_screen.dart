@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:goviya_driver/firebase/firebaseUserData.dart';
+import 'package:goviya_driver/models/user_model.dart';
 import 'package:goviya_driver/screens/login.dart';
+import 'package:goviya_driver/util/userData.dart';
 import '../util/constants.dart';
 import '../widgets/custom_app_bar.dart';
 import '../services/data_service.dart';
@@ -19,9 +22,22 @@ class _ProfileScreenState extends State<ProfileScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
+  final _firebaseService = FirestoreUserService();
+
+  // User data variables
+  Map<String, dynamic>? _userData;
+  bool _isLoading = true;
+  String _errorMessage = '';
+  String? userid; // Made nullable and properly initialized
+
   @override
   void initState() {
     super.initState();
+    _initializeAnimations();
+    _loadUserData();
+  }
+
+  void _initializeAnimations() {
     _fadeController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
@@ -46,9 +62,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       parent: _slideController,
       curve: Curves.easeOutCubic,
     ));
-
-    _fadeController.forward();
-    _slideController.forward();
   }
 
   @override
@@ -58,31 +71,181 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.dispose();
   }
 
+  Future<void> _loadUserData() async {
+    try {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = '';
+      });
+
+      // Fixed: Get user ID properly
+      String? fetchedUserId = await getUserId();
+
+      if (fetchedUserId == null) {
+        setState(() {
+          _errorMessage = 'User ID not found';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      userid = fetchedUserId; // Assign to instance variable
+
+      // Fixed: Use correct method name
+      Map<String, dynamic> userdata = await _firebaseService.GetUserDetailById(userid!);
+
+      setState(() {
+        _userData = userdata;
+        _isLoading = false;
+        _errorMessage = '';
+      });
+
+      // Start animations after data is loaded
+      _fadeController.forward();
+      _slideController.forward();
+
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Failed to load user data: ${e.toString()}';
+        _isLoading = false;
+      });
+
+      // Show error snackbar
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_errorMessage),
+            backgroundColor: Colors.red,
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _loadUserData,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  // Fixed: Proper async method that returns UserModel
+  Future<UserModel> _getUserDataForEdit() async {
+    if (userid == null) {
+      throw Exception('User ID is null');
+    }
+
+    Map<String, dynamic> userData = await _firebaseService.GetUserDetailById(userid!);
+    return UserModel.fromMap(userData);
+  }
+
+  // Helper methods to get user data safely
+  String _getUserName() {
+    return _userData?['name'] ?? _userData?['fullName'] ?? 'User Name';
+  }
+
+  String _getUserEmail() {
+    return _userData?['email'] ?? 'user@example.com';
+  }
+
+  String _getUserPhone() {
+    return _userData?['phone'] ?? _userData?['phoneNumber'] ?? 'Not provided';
+  }
+
+  String _getPlateNumber() {
+    return _userData?['plate_no'] ?? _userData?['vehiclePlateNumber'] ?? 'Not provided';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: CustomAppBar(
         title: 'Profile',
+
       ),
-      body: FadeTransition(
-        opacity: _fadeAnimation,
-        child: SlideTransition(
-          position: _slideAnimation,
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              children: [
-                _buildProfileHeader(),
-                const SizedBox(height: 20),
-                _buildQuickStats(),
-                const SizedBox(height: 20),
-                _buildProfileDetails(),
-                const SizedBox(height: 20),
-                _buildActionCards(context),
-                const SizedBox(height: 40),
-              ],
+      body: _isLoading
+          ? _buildLoadingState()
+          : _errorMessage.isNotEmpty
+          ? _buildErrorState()
+          : _buildProfileContent(),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text(
+            'Loading profile...',
+            style: TextStyle(
+              fontSize: 16,
+              color: AppConstants.textSecondary,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: Colors.red.shade400,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Failed to Load Profile',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Colors.red.shade600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _errorMessage,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppConstants.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _loadUserData,
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileContent() {
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            children: [
+              _buildProfileHeader(),
+              const SizedBox(height: 20),
+              _buildProfileDetails(),
+              const SizedBox(height: 20),
+              _buildActionCards(context),
+              const SizedBox(height: 40),
+            ],
           ),
         ),
       ),
@@ -153,11 +316,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                               child: CircleAvatar(
                                 radius: 58,
                                 backgroundColor: AppConstants.primaryColor.withOpacity(0.1),
-                                child: Icon(
-                                  Icons.person,
-                                  size: 60,
-                                  color: AppConstants.primaryColor,
-                                ),
+                                backgroundImage: _userData?['profileImage'] != null
+                                    ? NetworkImage(_userData!['profileImage'])
+                                    : null,
+                                child: _userData?['profileImage'] == null
+                                    ? const Image(image: AssetImage('assets/logo-2.png'))
+                                    : null,
                               ),
                             ),
                           ),
@@ -180,7 +344,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                             child: Icon(
                               Icons.verified,
-                              color: Colors.green.shade500,
+                              color: (_userData?['status'] == "active")
+                                  ? Colors.green.shade500
+                                  : Colors.grey.shade400,
                               size: 20,
                             ),
                           ),
@@ -204,51 +370,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                     child: Column(
                       children: [
                         Text(
-                          DataService.currentUser.name,
+                          _getUserName(),
                           style: const TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.w700,
                             color: AppConstants.textPrimary,
                             letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppConstants.primaryColor.withOpacity(0.1),
-                                AppConstants.primaryColor.withOpacity(0.2),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(25),
-                            border: Border.all(
-                              color: AppConstants.primaryColor.withOpacity(0.3),
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.badge_outlined,
-                                size: 16,
-                                color: AppConstants.primaryColor,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Driver ID: ${DataService.currentUser.id}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppConstants.primaryColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
                           ),
                         ),
                       ],
@@ -259,94 +386,6 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  // Rest of the methods remain unchanged...
-  Widget _buildQuickStats() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildStatCard(
-              icon: Icons.access_time,
-              title: 'Active',
-              subtitle: 'Status',
-              color: Colors.green,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildStatCard(
-              icon: Icons.star_rounded,
-              title: '4.9',
-              subtitle: 'Rating',
-              color: Colors.amber,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildStatCard(
-              icon: Icons.local_shipping,
-              title: '127',
-              subtitle: 'Deliveries',
-              color: Colors.blue,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppConstants.textPrimary,
-            ),
-          ),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade600,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -400,25 +439,25 @@ class _ProfileScreenState extends State<ProfileScreen>
               _buildDetailRow(
                 icon: Icons.person_rounded,
                 label: 'Full Name',
-                value: DataService.currentUser.name,
+                value: _getUserName(),
               ),
               const SizedBox(height: 20),
               _buildDetailRow(
                 icon: Icons.email_rounded,
                 label: 'Email Address',
-                value: DataService.currentUser.email,
+                value: _getUserEmail(),
               ),
               const SizedBox(height: 20),
               _buildDetailRow(
                 icon: Icons.phone_rounded,
                 label: 'Phone Number',
-                value: DataService.currentUser.phone,
+                value: _getUserPhone(),
               ),
               const SizedBox(height: 20),
               _buildDetailRow(
                 icon: Icons.directions_car_rounded,
                 label: 'Plate Number',
-                value: DataService.currentUser.plateNumber,
+                value: _getPlateNumber(),
                 isLast: true,
               ),
             ],
@@ -506,42 +545,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               icon: Icons.edit_rounded,
               title: 'Edit Profile',
               subtitle: 'Update your personal information',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  PageRouteBuilder(
-                    pageBuilder: (context, animation, secondaryAnimation) =>
-                    const EditProfileScreen(),
-                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                      return SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(1.0, 0.0),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-            _buildDivider(),
-            _buildActionTile(
-              icon: Icons.notifications_outlined,
-              title: 'Notifications',
-              subtitle: 'Manage your notification preferences',
-              onTap: () {
-                // Handle notifications tap
-              },
-            ),
-            _buildDivider(),
-            _buildActionTile(
-              icon: Icons.help_outline_rounded,
-              title: 'Help & Support',
-              subtitle: 'Get help and contact support',
-              onTap: () {
-                // Handle help tap
-              },
+              onTap: () => _navigateToEditProfile(),
             ),
             _buildDivider(),
             _buildActionTile(
@@ -558,6 +562,78 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
       ),
     );
+  }
+
+  // Fixed: Proper navigation handling with async operation
+  Future<void> _navigateToEditProfile() async {
+    if (userid == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('User ID not available. Please try refreshing.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Show loading indicator while fetching user data
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+
+      // Fetch user data for editing
+      UserModel userModel = await _getUserDataForEdit();
+
+      // Close loading dialog
+      if (mounted) {
+        Navigator.pop(context);
+      }
+
+      // Navigate to edit screen
+      if (mounted) {
+        final result = await Navigator.push(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                EditProfileScreen(user: userModel),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(1.0, 0.0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              );
+            },
+          ),
+        );
+
+        // Reload user data if changes were made
+        if (result == true) {
+          _loadUserData();
+        }
+      }
+    } catch (e) {
+      // Close loading dialog if still open
+      if (mounted) {
+        Navigator.pop(context);
+      }
+
+      // Show error message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to load user data: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildActionTile({
