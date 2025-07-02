@@ -7,7 +7,7 @@ class DataService {
     name: 'John Doe',
     email: 'john.doe@logistics.com',
     phone: '+1 234 567 8900',
-    employeeId: 'EMP001',
+    plateNumber: "LC - 3435",
   );
 
   static List<PickupItem> pickupItems = [

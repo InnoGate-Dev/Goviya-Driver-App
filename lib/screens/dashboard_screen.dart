@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:goviya_driver/screens/notificationScreen.dart';
 import 'package:goviya_driver/screens/pickup_list_screenpickup_list_screen.dart';
+import 'package:goviya_driver/util/userData.dart';
 import '../util/constants.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/stats_card.dart';
@@ -17,7 +21,51 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  bool isReady = false;
   int _selectedIndex = 0;
+  String? userId;
+  bool isLoading = true;
+
+  void initState() {
+    super.initState();
+    // Load user ID and check bank details after the first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadUserId();
+      setState(() {
+        isReady = true;
+      });
+    });
+  }
+
+  Future<void> _loadUserId() async {
+    try {
+      setState(() {
+        isLoading = true;
+      });
+
+      final id = await getUserId();
+      if (id == null) {
+        throw Exception('User ID could not be retrieved');
+      }
+
+      setState(() {
+        userId = id;
+      });
+
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading user data: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,13 +106,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Create a separate page widget for dashboard with its own app bar
   Widget _buildDashboardPage() {
     return Scaffold(
-     // backgroundColor: AppConstants.backgroundColor,
+      // backgroundColor: AppConstants.backgroundColor,
       appBar: CustomAppBar(
         title: 'Dashboard',
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
+            onPressed: () {
+              if (userId != null) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => NotificationScreen(driverId: userId!),
+                  ),
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('User ID not available')),
+                );
+              }
+            },
           ),
         ],
       ),
