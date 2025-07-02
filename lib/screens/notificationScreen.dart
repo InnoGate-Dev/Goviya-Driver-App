@@ -4,11 +4,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../firebase/Getnotification.dart';
 
 class NotificationScreen extends StatefulWidget {
-  final String farmerId;
+  final String driverId;
   final FireNotificationService _notificationService;
 
   NotificationScreen({
-    required this.farmerId,
+    required this.driverId,
     FireNotificationService? notificationService,
     super.key,
   }) : _notificationService = notificationService ?? FireNotificationService();
@@ -44,7 +44,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           _buildFilterChips(),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: widget._notificationService.getNotificationsForDriver(widget.farmerId),
+              stream: widget._notificationService.getNotificationsForDriver(widget.driverId),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return _buildErrorState(snapshot.error);
