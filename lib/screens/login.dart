@@ -20,7 +20,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
   bool _isLoading = false;
-  bool _rememberMe = false;
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -142,6 +141,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               builder: (context) => const DashboardScreen(),
             ),
           );
+
         }
       } else {
         await FirebaseAuth.instance.signOut();
