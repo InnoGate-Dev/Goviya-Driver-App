@@ -11,6 +11,7 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+.fvm/flutter_sdk
 
 # IntelliJ related
 *.iml
