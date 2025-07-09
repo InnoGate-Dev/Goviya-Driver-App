@@ -1,20 +1,23 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../models/user_model.dart';
-import '../models/pickup_item_model.dart';
+// import '../models/user_model.dart';
+// import '../models/pickup_item_model.dart';
 
 class FirebaseDataService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  Future<List<Map<String, dynamic>>> GetAllocatedPickupsFlattened(String userId) async {
+  Future<List<Map<String, dynamic>>> GetAllocatedPickupsFlattened(
+    String userId,
+  ) async {
     try {
       print("Function called to get Allocation");
 
       // Get driver allocations
-      QuerySnapshot querySnapshot = await _db
-          .collection('driver_allocation')
-          .where("driverId", isEqualTo: userId)
-          .get();
+      QuerySnapshot querySnapshot =
+          await _db
+              .collection('driver_allocation')
+              .where("driverId", isEqualTo: userId)
+              .get();
 
       List<Map<String, dynamic>> enrichedPickups = [];
       // Process each allocation document
@@ -25,20 +28,20 @@ class FirebaseDataService {
         try {
           // Get notification details using notificationId
           String notificationId = allocation['notificationId'];
-          DocumentSnapshot notificationDoc = await _db
-              .collection('harvest_notification')
-              .doc(notificationId)
-              .get();
+          DocumentSnapshot notificationDoc =
+              await _db
+                  .collection('harvest_notification')
+                  .doc(notificationId)
+                  .get();
 
           if (notificationDoc.exists) {
-            Map<String, dynamic> notificationData = notificationDoc.data() as Map<String, dynamic>;
+            Map<String, dynamic> notificationData =
+                notificationDoc.data() as Map<String, dynamic>;
 
             // Get farmer details using farmer_id from notification
             String farmerId = notificationData['farmer_id'];
-            DocumentSnapshot farmerDoc = await _db
-                .collection('user_data')
-                .doc(farmerId)
-                .get();
+            DocumentSnapshot farmerDoc =
+                await _db.collection('user_data').doc(farmerId).get();
 
             Map<String, dynamic> farmerData = {};
             if (farmerDoc.exists) {
@@ -60,10 +63,12 @@ class FirebaseDataService {
               'notification_isActive': notificationData['isActive'],
               'notification_isComplete': notificationData['isComplete'],
               'notification_notes': notificationData['notes'],
-              'notification_pickup_location': notificationData['pickup_location'],
+              'notification_pickup_location':
+                  notificationData['pickup_location'],
               'notification_price': notificationData['price'],
               'notification_products': notificationData['products'],
-              'notification_referenceNumber': notificationData['referenceNumber'],
+              'notification_referenceNumber':
+                  notificationData['referenceNumber'],
               'notification_status': notificationData['status'],
               'notification_totalPrice': notificationData['totalPrice'],
 
@@ -99,7 +104,4 @@ class FirebaseDataService {
       throw err;
     }
   }
-
-
-
 }
