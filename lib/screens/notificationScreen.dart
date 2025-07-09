@@ -44,7 +44,9 @@ class _NotificationScreenState extends State<NotificationScreen>
           _buildFilterChips(),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: widget._notificationService.getNotificationsForDriver(widget.driverId),
+              stream: widget._notificationService.getNotificationsForDriver(
+                widget.driverId,
+              ),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return _buildErrorState(snapshot.error);
@@ -59,12 +61,13 @@ class _NotificationScreenState extends State<NotificationScreen>
                 }
 
                 final notifications = snapshot.data!.docs;
-                final filteredNotifications = _showUnreadOnly
-                    ? notifications.where((doc) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  return !(data['isRead'] ?? false);
-                }).toList()
-                    : notifications;
+                final filteredNotifications =
+                    _showUnreadOnly
+                        ? notifications.where((doc) {
+                          final data = doc.data() as Map<String, dynamic>;
+                          return !(data['isRead'] ?? false);
+                        }).toList()
+                        : notifications;
 
                 if (filteredNotifications.isEmpty && _showUnreadOnly) {
                   return _buildNoUnreadState();
@@ -84,10 +87,7 @@ class _NotificationScreenState extends State<NotificationScreen>
     return AppBar(
       title: const Text(
         'Notifications',
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 22,
-        ),
+        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 22),
       ),
       backgroundColor: Colors.white,
       foregroundColor: Colors.black87,
@@ -171,7 +171,10 @@ class _NotificationScreenState extends State<NotificationScreen>
     );
   }
 
-  Widget _buildNotificationCard(QueryDocumentSnapshot notification, Map<String, dynamic> data) {
+  Widget _buildNotificationCard(
+    QueryDocumentSnapshot notification,
+    Map<String, dynamic> data,
+  ) {
     final isRead = data['isRead'] ?? false;
     final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
     final title = data['title'] ?? 'No Title';
@@ -190,10 +193,8 @@ class _NotificationScreenState extends State<NotificationScreen>
             offset: const Offset(0, 2),
           ),
         ],
-        border: isRead ? null : Border.all(
-          color: Colors.blue.shade200,
-          width: 1,
-        ),
+        border:
+            isRead ? null : Border.all(color: Colors.blue.shade200, width: 1),
       ),
       child: Material(
         color: Colors.transparent,
@@ -219,7 +220,8 @@ class _NotificationScreenState extends State<NotificationScreen>
                               title,
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
+                                fontWeight:
+                                    isRead ? FontWeight.w500 : FontWeight.w600,
                                 color: Colors.grey[800],
                               ),
                               maxLines: 2,
@@ -314,10 +316,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           SizedBox(height: 16),
           Text(
             'Loading notifications...',
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 16,
-            ),
+            style: TextStyle(color: Colors.grey, fontSize: 16),
           ),
         ],
       ),
@@ -353,10 +352,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           const SizedBox(height: 8),
           Text(
             'You\'ll receive notifications about your farm here',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[500],
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.grey[500]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -393,10 +389,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           const SizedBox(height: 8),
           Text(
             'No unread notifications',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[500],
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.grey[500]),
           ),
         ],
       ),
@@ -406,7 +399,8 @@ class _NotificationScreenState extends State<NotificationScreen>
   Widget _buildErrorState(Object? error) {
     String errorMessage = 'Error loading notifications';
     if (error.toString().contains('FAILED_PRECONDITION')) {
-      errorMessage = 'Unable to load notifications due to a database issue. Please try again later.';
+      errorMessage =
+          'Unable to load notifications due to a database issue. Please try again later.';
     }
 
     return Center(
@@ -439,10 +433,7 @@ class _NotificationScreenState extends State<NotificationScreen>
             const SizedBox(height: 8),
             Text(
               errorMessage,
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey[500],
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey[500]),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -455,7 +446,10 @@ class _NotificationScreenState extends State<NotificationScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -470,7 +464,10 @@ class _NotificationScreenState extends State<NotificationScreen>
   // Removed _buildMarkAllReadFAB() method to avoid StreamBuilder conflicts
   // You can add a simple FAB or implement mark all read functionality differently
 
-  Future<void> _handleNotificationTap(String notificationId, bool isRead) async {
+  Future<void> _handleNotificationTap(
+    String notificationId,
+    bool isRead,
+  ) async {
     if (!isRead) {
       await _markAsRead(notificationId);
     }
@@ -495,29 +492,29 @@ class _NotificationScreenState extends State<NotificationScreen>
     }
   }
 
-  Future<void> _markAllAsRead() async {
-    try {
-      // You'll need to implement this method in your FireNotificationService
-      // await widget._notificationService.markAllNotificationsAsRead(widget.farmerId);
+  // Future<void> _markAllAsRead() async {
+  //   try {
+  //     // You'll need to implement this method in your FireNotificationService
+  //     // await widget._notificationService.markAllNotificationsAsRead(widget.farmerId);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All notifications marked as read'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.green,
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error marking all notifications as read: $e'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
-  }
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(
+  //         content: Text('All notifications marked as read'),
+  //         behavior: SnackBarBehavior.floating,
+  //         backgroundColor: Colors.green,
+  //       ),
+  //     );
+  //   } catch (e) {
+  //     if (mounted) {
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(
+  //           content: Text('Error marking all notifications as read: $e'),
+  //           behavior: SnackBarBehavior.floating,
+  //         ),
+  //       );
+  //     }
+  //   }
+  // }
 
   String _formatTimestamp(DateTime timestamp) {
     final now = DateTime.now();

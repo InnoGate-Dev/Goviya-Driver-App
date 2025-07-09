@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goviya_driver/firebase/firebaseUserData.dart';
-import 'package:goviya_driver/models/user_model.dart';
+//import 'package:goviya_driver/models/user_model.dart';
 import 'package:goviya_driver/util/userData.dart';
 
 import 'dashboard_screen.dart';
@@ -35,21 +35,16 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       vsync: this,
     );
 
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
 
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOutCubic,
-    ));
+    ).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
+    );
 
     _animationController.forward();
   }
@@ -81,10 +76,11 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       });
 
       try {
-        final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
-        );
+        final credential = await FirebaseAuth.instance
+            .signInWithEmailAndPassword(
+              email: _emailController.text.trim(),
+              password: _passwordController.text.trim(),
+            );
 
         if (credential.user != null) {
           await _handleUserStatusCheck(credential.user!);
@@ -105,16 +101,20 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             errorMessage = 'This account has been disabled.';
             break;
           case 'too-many-requests':
-            errorMessage = 'Too many failed login attempts. Please try again later.';
+            errorMessage =
+                'Too many failed login attempts. Please try again later.';
             break;
           case 'invalid-credential':
-            errorMessage = 'Invalid email or password. Please check your credentials.';
+            errorMessage =
+                'Invalid email or password. Please check your credentials.';
             break;
           case 'network-request-failed':
-            errorMessage = 'Network error. Please check your internet connection.';
+            errorMessage =
+                'Network error. Please check your internet connection.';
             break;
           default:
-            errorMessage = 'Login failed: ${e.message ?? 'An unknown error occurred.'}';
+            errorMessage =
+                'Login failed: ${e.message ?? 'An unknown error occurred.'}';
         }
         _showErrorSnackBar(errorMessage);
       } catch (e) {
@@ -131,22 +131,23 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
   Future<void> _handleUserStatusCheck(User user) async {
     try {
-      final userStatusResult = await _firebaseinstance.CheckIsDriverActive(user.uid);
+      final userStatusResult = await _firebaseinstance.CheckIsDriverActive(
+        user.uid,
+      );
       if (userStatusResult == true) {
         await saveUserId(user.uid);
         if (mounted) {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(
-              builder: (context) => const DashboardScreen(),
-            ),
+            MaterialPageRoute(builder: (context) => const DashboardScreen()),
           );
-
         }
       } else {
         await FirebaseAuth.instance.signOut();
         if (mounted) {
-          _showErrorSnackBar('Your driver account is not active. Please contact support.');
+          _showErrorSnackBar(
+            'Your driver account is not active. Please contact support.',
+          );
         }
       }
     } catch (e) {
@@ -293,7 +294,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: Color(0xFF4CAF50), width: 2),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF4CAF50),
+                                width: 2,
+                              ),
                             ),
                             filled: true,
                             fillColor: Colors.grey[50],
@@ -332,7 +336,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: Color(0xFF4CAF50), width: 2),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF4CAF50),
+                                width: 2,
+                              ),
                             ),
                             filled: true,
                             fillColor: Colors.grey[50],
@@ -351,7 +358,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => ForgotPasswordScreen(),
+                                      builder:
+                                          (context) => ForgotPasswordScreen(),
                                     ),
                                   );
                                 },
@@ -384,22 +392,26 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                               ),
                               disabledBackgroundColor: Colors.grey[300],
                             ),
-                            child: _isLoading
-                                ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            )
-                                : const Text(
-                              'Login',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                            child:
+                                _isLoading
+                                    ? const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
+                                      ),
+                                    )
+                                    : const Text(
+                                      'Login',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                           ),
                         ),
 
