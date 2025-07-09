@@ -17,12 +17,11 @@ class FirebaseDataService {
           .get();
 
       List<Map<String, dynamic>> enrichedPickups = [];
-
       // Process each allocation document
       for (QueryDocumentSnapshot doc in querySnapshot.docs) {
         Map<String, dynamic> allocation = doc.data() as Map<String, dynamic>;
         allocation['id'] = doc.id; // Include document ID
-
+        print(allocation);
         try {
           // Get notification details using notificationId
           String notificationId = allocation['notificationId'];

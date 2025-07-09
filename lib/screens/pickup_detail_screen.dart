@@ -215,14 +215,6 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
           icon: const Icon(Icons.arrow_back_ios, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {
-              // Show more options
-            },
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -270,14 +262,14 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                                   color: _getStatusColor(_item.status),
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Ref: ${_item.referenceNumber}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
+                              // const SizedBox(height: 4),
+                              // Text(
+                              //   'Ref: ${_item.referenceNumber}',
+                              //   style: TextStyle(
+                              //     fontSize: 14,
+                              //     color: Colors.grey.shade600,
+                              //   ),
+                              // ),
                             ],
                           ),
                         ),
@@ -323,14 +315,14 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          _item.description,
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey.shade700,
-                            height: 1.4,
-                          ),
-                        ),
+                        // Text(
+                        //   _item.description,
+                        //   style: TextStyle(
+                        //     fontSize: 16,
+                        //     color: Colors.grey.shade700,
+                        //     height: 1.4,
+                        //   ),
+                        // ),
                         if (_item.notes.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           Container(
@@ -437,33 +429,33 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                           value: _item.address,
                           showDivider: true,
                         ),
-                        if (_item.pickupLocation != null) ...[
-                          _buildDetailRow(
-                            icon: Icons.home_outlined,
-                            label: 'Location Type',
-                            value: _item.pickupLocation!.type.toUpperCase(),
-                            showDivider: true,
-                          ),
-                          if (_item.pickupLocation!.isDefault)
-                            _buildDetailRow(
-                              icon: Icons.star_outline,
-                              label: 'Default Location',
-                              value: 'Yes',
-                              showDivider: true,
-                            ),
-                        ],
-                        _buildDetailRow(
-                          icon: Icons.schedule,
-                          label: 'Scheduled Time',
-                          value: _formatDateTime(_item.scheduledTime),
-                          showDivider: true,
-                        ),
-                        if (_item.createdAt != null)
-                          _buildDetailRow(
-                            icon: Icons.access_time,
-                            label: 'Request Created',
-                            value: _formatDateTime(_item.createdAt!),
-                          ),
+                        // if (_item.pickupLocation != null) ...[
+                        //   _buildDetailRow(
+                        //     icon: Icons.home_outlined,
+                        //     label: 'Location Type',
+                        //     value: _item.pickupLocation!.type.toUpperCase(),
+                        //     showDivider: true,
+                        //   ),
+                        //   if (_item.pickupLocation!.isDefault)
+                        //     _buildDetailRow(
+                        //       icon: Icons.star_outline,
+                        //       label: 'Default Location',
+                        //       value: 'Yes',
+                        //       showDivider: true,
+                        //     ),
+                        // ],
+                        // _buildDetailRow(
+                        //   icon: Icons.schedule,
+                        //   label: 'Scheduled Time',
+                        //   value: _formatDateTime(_item.scheduledTime),
+                        //   showDivider: true,
+                        // ),
+                        // if (_item.createdAt != null)
+                        //   _buildDetailRow(
+                        //     icon: Icons.access_time,
+                        //     label: 'Request Created',
+                        //     value: _formatDateTime(_item.createdAt!),
+                        //   ),
                       ],
                     ),
                   ),

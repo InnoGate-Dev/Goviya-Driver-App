@@ -366,7 +366,7 @@ Future<List<PickupItem>> GetAllocatedPickupsAsObjects(String userId) async {
         .collection('driver_allocation')
         .where("driverId", isEqualTo: userId)
         .get();
-
+    print(querySnapshot);
     List<PickupItem> pickupItems = [];
 
     // Process each allocation document

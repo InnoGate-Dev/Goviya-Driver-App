@@ -140,17 +140,17 @@ class PickupCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 6),
-                            Text(
-                              item.description,
-                              style: TextStyle(
-                                color: AppConstants.textSecondary.withOpacity(0.9),
-                                fontSize: 14,
-                                height: 1.4,
-                                letterSpacing: 0.1,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            // Text(
+                            //   item.description,
+                            //   style: TextStyle(
+                            //     color: AppConstants.textSecondary.withOpacity(0.9),
+                            //     fontSize: 14,
+                            //     height: 1.4,
+                            //     letterSpacing: 0.1,
+                            //   ),
+                            //   maxLines: 2,
+                            //   overflow: TextOverflow.ellipsis,
+                            // ),
                           ],
                         ),
                       ),
