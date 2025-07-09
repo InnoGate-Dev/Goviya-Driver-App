@@ -1,11 +1,8 @@
-
-//check is user active
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:goviya_driver/models/user_model.dart';
 
-class FirestoreUserService{
-
+class FirestoreUserService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -31,8 +28,8 @@ class FirestoreUserService{
     }
   }
 
-  Future<Map<String, dynamic>> GetUserDetailById(String DriverId) async{
-    try{
+  Future<Map<String, dynamic>> GetUserDetailById(String DriverId) async {
+    try {
       final querySnapshot = await FirebaseFirestore.instance
           .collection("driver_data")
           .where("uid", isEqualTo: DriverId)
@@ -42,9 +39,33 @@ class FirestoreUserService{
         throw Exception("User data not Found");
       }
 
-      return querySnapshot.docs.first.data();
+      final doc = querySnapshot.docs.first;
+      final userData = doc.data();
 
-    }catch (e){
+      // Add the document ID to the returned data
+      userData['id'] = doc.id;
+
+      return userData;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // New method to get DriverData object
+  Future<DriverData> GetDriverDataById(String DriverId) async {
+    try {
+      final querySnapshot = await FirebaseFirestore.instance
+          .collection("driver_data")
+          .where("uid", isEqualTo: DriverId)
+          .get();
+
+      if (querySnapshot.docs.isEmpty) {
+        throw Exception("User data not Found");
+      }
+
+      final doc = querySnapshot.docs.first;
+      return DriverData.fromFirestore(doc);
+    } catch (e) {
       rethrow;
     }
   }
@@ -182,9 +203,3 @@ class FirestoreUserService{
     return passwordRegex.hasMatch(password);
   }
 }
-
-
-
-
-
-//edit user details

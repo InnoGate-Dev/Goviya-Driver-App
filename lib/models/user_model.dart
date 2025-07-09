@@ -1,103 +1,60 @@
-class UserModel {
-  final String id;
-  final String name;
-  final String email;
-  final String phone;
-  final String plateNumber;
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-  UserModel({
-    required this.id,
-    required this.name,
+class DriverData {
+  final String uid;
+  final String addedBy;
+  final DateTime addedAt;
+  final String email;
+  final String name;
+  final String password;
+  final String phone;
+  final String plateNo;
+  final String status;
+  final DateTime updatedAt;
+
+  DriverData({
+    required this.uid,
+    required this.addedBy,
+    required this.addedAt,
     required this.email,
+    required this.name,
+    required this.password,
     required this.phone,
-    required this.plateNumber,
+    required this.plateNo,
+    required this.status,
+    required this.updatedAt,
   });
 
-  factory UserModel.fromMap(Map<String, dynamic> map) {
-    return UserModel(
-      id: map['uid'] as String? ?? '',
-      name: map['name'] as String? ?? '',
-      email: map['email'] as String? ?? '',
-      phone: map['phone'] as String? ?? '',
-      plateNumber: map['plate_no'] as String? ?? '',
+  // Convert from Firestore document
+  factory DriverData.fromFirestore(DocumentSnapshot doc) {
+    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+    return DriverData(
+      uid: data['uid'] ?? '',
+      addedBy: data['added_by'] ?? '',
+      addedAt: (data['added_at'] as Timestamp).toDate(),
+      email: data['email'] ?? '',
+      name: data['name'] ?? '',
+      password: data['password'] ?? '',
+      phone: data['phone'] ?? '',
+      plateNo: data['plate_no'] ?? '',
+      status: data['status'] ?? '',
+      updatedAt: (data['updated_at'] as Timestamp).toDate(),
     );
   }
 
-  Map<String, dynamic> toMap() {
+  // Convert to Firestore document
+  Map<String, dynamic> toFirestore() {
     return {
-      'uid': id,
-      'name': name,
+      'uid': uid,
+      'added_by': addedBy,
+      'added_at': Timestamp.fromDate(addedAt),
       'email': email,
+      'name': name,
+      'password': password,
       'phone': phone,
-      'plate_no': plateNumber,
+      'plate_no': plateNo,
+      'status': status,
+      'updated_at': Timestamp.fromDate(updatedAt),
     };
-  }
-
-  UserModel copyWith({
-    String? id,
-    String? name,
-    String? email,
-    String? phone,
-    String? plateNumber,
-  }) {
-    return UserModel(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      email: email ?? this.email,
-      phone: phone ?? this.phone,
-      plateNumber: plateNumber ?? this.plateNumber,
-    );
-  }
-
-  @override
-  String toString() {
-    return 'UserModel(id: $id, name: $name, email: $email, phone: $phone, plateNumber: $plateNumber)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-
-    return other is UserModel &&
-        other.id == id &&
-        other.name == name &&
-        other.email == email &&
-        other.phone == phone &&
-        other.plateNumber == plateNumber;
-  }
-
-  @override
-  int get hashCode {
-    return id.hashCode ^
-    name.hashCode ^
-    email.hashCode ^
-    phone.hashCode ^
-    plateNumber.hashCode;
-  }
-
-  // Helper methods
-  bool get isEmpty => id.isEmpty;
-  bool get isNotEmpty => !isEmpty;
-
-  String get initials {
-    if (name.isEmpty) return '';
-    final names = name.split(' ');
-    if (names.length == 1) return names[0][0].toUpperCase();
-    return '${names[0][0]}${names.last[0]}'.toUpperCase();
-  }
-
-  String get maskedEmail {
-    if (email.isEmpty || !email.contains('@')) return email;
-    final parts = email.split('@');
-    if (parts.first.length <= 2) return email;
-    return '${parts.first.substring(0, 2)}****@${parts.last}';
-  }
-
-  String get formattedPhone {
-    if (phone.isEmpty) return '';
-    if (phone.length == 10) {
-      return '(${phone.substring(0, 3)}) ${phone.substring(3, 6)}-${phone.substring(6)}';
-    }
-    return phone;
   }
 }

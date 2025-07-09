@@ -14,7 +14,7 @@ class PickupCard extends StatelessWidget {
 
   Color _getStatusColor() {
     switch (item.status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return AppConstants.warningColor;
       case PickupStatus.inProgress:
         return AppConstants.infoColor;
@@ -22,25 +22,29 @@ class PickupCard extends StatelessWidget {
         return AppConstants.successColor;
       case PickupStatus.failed:
         return AppConstants.errorColor;
+      case PickupStatus.driverAllocated:
+        return AppConstants.infoColor; // Using info color for driver allocated
     }
   }
 
   String _getStatusText() {
     switch (item.status) {
-      case PickupStatus.pending:
-        return 'Pending';
+      case PickupStatus.pendingPickup:
+        return 'Pending Pickup';
       case PickupStatus.inProgress:
         return 'In Progress';
       case PickupStatus.completed:
         return 'Completed';
       case PickupStatus.failed:
         return 'Failed';
+      case PickupStatus.driverAllocated:
+        return 'Driver Allocated';
     }
   }
 
   IconData _getStatusIcon() {
     switch (item.status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return Icons.schedule_rounded;
       case PickupStatus.inProgress:
         return Icons.local_shipping_rounded;
@@ -48,15 +52,17 @@ class PickupCard extends StatelessWidget {
         return Icons.check_circle_rounded;
       case PickupStatus.failed:
         return Icons.error_rounded;
+      case PickupStatus.driverAllocated:
+        return Icons.person_rounded;
     }
   }
 
   String _getPriorityText() {
     switch (item.priority) {
-      case 3:
-        return 'URGENT';
+      case 1:
+        return 'ACTIVE';
       case 2:
-        return 'HIGH';
+        return 'INACTIVE';
       default:
         return 'NORMAL';
     }
@@ -64,10 +70,10 @@ class PickupCard extends StatelessWidget {
 
   Color _getPriorityColor() {
     switch (item.priority) {
-      case 3:
-        return AppConstants.errorColor;
+      case 1:
+        return AppConstants.successColor;
       case 2:
-        return AppConstants.warningColor;
+        return AppConstants.textSecondary;
       default:
         return AppConstants.textSecondary;
     }
@@ -316,8 +322,8 @@ class PickupCard extends StatelessWidget {
                     ],
                   ),
 
-                  // Priority badge (if high priority)
-                  if (item.priority > 1) ...[
+                  // Priority badge
+                  if (item.priority == 1) ...[
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,

@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
 import 'package:goviya_driver/screens/notificationScreen.dart';
-import 'package:goviya_driver/screens/pickup_list_screenpickup_list_screen.dart';
+import 'package:goviya_driver/screens/pickup_list_screen.dart';
+import 'package:goviya_driver/screens/profile_screen.dart';
+import 'package:goviya_driver/screens/pickup_detail_screen.dart';
 import 'package:goviya_driver/util/userData.dart';
-import '../util/constants.dart';
-import '../widgets/custom_app_bar.dart';
-import '../widgets/stats_card.dart';
-import '../widgets/pickup_card.dart';
-import '../services/data_service.dart';
-import '../models/pickup_item_model.dart';
-import 'profile_screen.dart';
-import 'pickup_detail_screen.dart';
+import 'package:goviya_driver/widgets/custom_app_bar.dart';
+import 'package:goviya_driver/widgets/pickup_card.dart';
+import 'package:goviya_driver/widgets/stats_card.dart';
+import 'package:goviya_driver/util/constants.dart';
+import 'package:goviya_driver/models/pickup_item_model.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -21,61 +18,51 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  bool isReady = false;
   int _selectedIndex = 0;
   String? userId;
   bool isLoading = true;
+  List<PickupItem> pickupItems = [];
 
+  @override
   void initState() {
     super.initState();
-    // Load user ID and check bank details after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadUserId();
-      setState(() {
-        isReady = true;
-      });
+      _initializeDashboard();
     });
   }
 
-  Future<void> _loadUserId() async {
+  Future<void> _initializeDashboard() async {
     try {
-      setState(() {
-        isLoading = true;
-      });
+      setState(() => isLoading = true);
 
       final id = await getUserId();
-      if (id == null) {
-        throw Exception('User ID could not be retrieved');
-      }
+      if (id == null) throw Exception('User ID could not be retrieved');
+
+      final pickups = await GetAllocatedPickupsAsObjects(id);
 
       setState(() {
         userId = id;
+        pickupItems = pickups;
+        isLoading = false;
       });
-
     } catch (e) {
+      print('Error initializing dashboard: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading user data: $e')),
+          SnackBar(content: Text('Error loading dashboard: $e')),
         );
       }
-    } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
-      }
+      setState(() => isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      //backgroundColor: AppConstants.backgroundColor,
-      // Remove the app bar from here completely
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          _buildDashboardPage(), // Wrap dashboard content with its own Scaffold
+          _buildDashboardPage(),
           const PickupListScreen(),
           const ProfileScreen(),
         ],
@@ -86,27 +73,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         type: BottomNavigationBarType.fixed,
         selectedItemColor: AppConstants.primaryColor,
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard),
-            label: 'Dashboard',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.list_alt),
-            label: 'Pickups',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Dashboard'),
+          BottomNavigationBarItem(icon: Icon(Icons.list_alt), label: 'Pickups'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );
   }
 
-  // Create a separate page widget for dashboard with its own app bar
   Widget _buildDashboardPage() {
     return Scaffold(
-      // backgroundColor: AppConstants.backgroundColor,
       appBar: CustomAppBar(
         title: 'Dashboard',
         actions: [
@@ -134,15 +110,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildDashboardContent() {
-    final pendingCount = DataService.pickupItems
-        .where((item) => item.status == PickupStatus.pending)
-        .length;
-    final inProgressCount = DataService.pickupItems
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final inProgressCount = pickupItems
         .where((item) => item.status == PickupStatus.inProgress)
         .length;
-    final completedCount = DataService.pickupItems
+
+    final completedCount = pickupItems
         .where((item) => item.status == PickupStatus.completed)
         .length;
+
+    final recentItems = pickupItems.take(3).toList(); // Top 3 recent
 
     return SingleChildScrollView(
       child: Column(
@@ -154,14 +134,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 20),
-                Text(
-                  'Welcome back, ${DataService.currentUser.name}!',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppConstants.textPrimary,
-                  ),
-                ),
+                // Text(
+                //   'Welcome back, ${DataService.currentUser.name}!',
+                //   style: const TextStyle(
+                //     fontSize: 24,
+                //     fontWeight: FontWeight.bold,
+                //     color: AppConstants.textPrimary,
+                //   ),
+                // ),
                 const SizedBox(height: 8),
                 const Text(
                   'Here\'s your pickup summary for today',
@@ -180,14 +160,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Expanded(
                   child: StatsCard(
-                    title: 'Pending',
-                    value: pendingCount.toString(),
-                    icon: Icons.pending_outlined,
-                    color: Colors.orange,
-                  ),
-                ),
-                Expanded(
-                  child: StatsCard(
                     title: 'In Progress',
                     value: inProgressCount.toString(),
                     icon: Icons.local_shipping_outlined,
@@ -198,7 +170,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: StatsCard(
                     title: 'Completed',
                     value: completedCount.toString(),
-                    icon: Icons.check_circle_outlined,
+                    icon: Icons.check_circle_outline,
                     color: Colors.green,
                   ),
                 ),
@@ -218,17 +190,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          ...DataService.pickupItems.take(3).map(
-                (item) => PickupCard(
+          ...recentItems.map((item) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: PickupCard(
               item: item,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => PickupDetailScreen(item: item),
-                ),
-              ),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PickupDetailScreen(item: item),
+                  ),
+                );
+              },
             ),
-          ),
+          )),
           const SizedBox(height: 20),
         ],
       ),

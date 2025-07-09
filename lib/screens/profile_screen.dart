@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goviya_driver/firebase/firebaseUserData.dart';
@@ -6,7 +7,6 @@ import 'package:goviya_driver/screens/login.dart';
 import 'package:goviya_driver/util/userData.dart';
 import '../util/constants.dart';
 import '../widgets/custom_app_bar.dart';
-import '../services/data_service.dart';
 import 'editprofile.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -29,7 +29,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Map<String, dynamic>? _userData;
   bool _isLoading = true;
   String _errorMessage = '';
-  String? userid; // Made nullable and properly initialized
+  String? userid;
 
   @override
   void initState() {
@@ -79,7 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         _errorMessage = '';
       });
 
-      // Fixed: Get user ID properly
+      // Get user ID properly
       String? fetchedUserId = await getUserId();
 
       if (fetchedUserId == null) {
@@ -90,9 +90,9 @@ class _ProfileScreenState extends State<ProfileScreen>
         return;
       }
 
-      userid = fetchedUserId; // Assign to instance variable
+      userid = fetchedUserId;
 
-      // Fixed: Use correct method name
+      // Get user data
       Map<String, dynamic> userdata = await _firebaseService.GetUserDetailById(userid!);
 
       setState(() {
@@ -128,16 +128,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  // Fixed: Proper async method that returns UserModel
-  Future<UserModel> _getUserDataForEdit() async {
-    if (userid == null) {
-      throw Exception('User ID is null');
-    }
-
-    Map<String, dynamic> userData = await _firebaseService.GetUserDetailById(userid!);
-    return UserModel.fromMap(userData);
-  }
-
   // Helper methods to get user data safely
   String _getUserName() {
     return _userData?['name'] ?? _userData?['fullName'] ?? 'User Name';
@@ -159,9 +149,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      appBar: CustomAppBar(
+      appBar: const CustomAppBar(
         title: 'Profile',
-
       ),
       body: _isLoading
           ? _buildLoadingState()
@@ -565,7 +554,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // Fixed: Proper navigation handling with async operation
+  // Fixed navigation handling
   Future<void> _navigateToEditProfile() async {
     if (userid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -578,7 +567,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
 
     try {
-      // Show loading indicator while fetching user data
+      // Show loading indicator
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -587,8 +576,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
       );
 
-      // Fetch user data for editing
-      UserModel userModel = await _getUserDataForEdit();
+      // Fetch DriverData object for editing
+      DriverData driverData = await _firebaseService.GetDriverDataById(userid!);
 
       // Close loading dialog
       if (mounted) {
@@ -601,7 +590,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           context,
           PageRouteBuilder(
             pageBuilder: (context, animation, secondaryAnimation) =>
-                EditProfileScreen(user: userModel),
+                EditProfileScreen(user: driverData),
             transitionsBuilder: (context, animation, secondaryAnimation, child) {
               return SlideTransition(
                 position: Tween<Offset>(
@@ -782,12 +771,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                   child: ElevatedButton(
                     onPressed: () async {
                       await FirebaseAuth.instance.signOut();
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginPage(),
-                        ),
-                      );
+                      if (mounted) {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginPage(),
+                          ),
+                        );
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red.shade500,

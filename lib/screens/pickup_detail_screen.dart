@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/pickup_item_model.dart';
-import '../services/data_service.dart';
 import '../util/constants.dart';
 import '../widgets/custom_app_bar.dart';
 
@@ -49,10 +48,14 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
     });
 
     try {
-      DataService.updatePickupStatus(_item.id, status);
+      // Update the allocation status in the database
+      String allocationStatus = _getStatusText(status);
+
+      // You'll need to implement this in your DataService
+      // DataService.updateAllocationStatus(_item.allocationId, allocationStatus);
 
       setState(() {
-        _item = _item.copyWith(status: status);
+        _item = _item.copyWith(allocationStatus: allocationStatus);
         _isUpdatingStatus = false;
       });
 
@@ -117,10 +120,12 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
 
   Color _getStatusColor(PickupStatus status) {
     switch (status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return Colors.amber.shade600;
-      case PickupStatus.inProgress:
+      case PickupStatus.driverAllocated:
         return Colors.blue.shade600;
+      case PickupStatus.inProgress:
+        return Colors.purple.shade600;
       case PickupStatus.completed:
         return Colors.green.shade600;
       case PickupStatus.failed:
@@ -130,8 +135,10 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
 
   IconData _getStatusIcon(PickupStatus status) {
     switch (status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return Icons.schedule;
+      case PickupStatus.driverAllocated:
+        return Icons.assignment_ind;
       case PickupStatus.inProgress:
         return Icons.local_shipping;
       case PickupStatus.completed:
@@ -143,8 +150,10 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
 
   String _getStatusText(PickupStatus status) {
     switch (status) {
-      case PickupStatus.pending:
-        return 'Pending';
+      case PickupStatus.pendingPickup:
+        return 'Pending Pickup';
+      case PickupStatus.driverAllocated:
+        return 'Driver Allocated';
       case PickupStatus.inProgress:
         return 'In Progress';
       case PickupStatus.completed:
@@ -173,10 +182,12 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
 
   double _getProgressValue() {
     switch (_item.status) {
-      case PickupStatus.pending:
-        return 0.25;
+      case PickupStatus.pendingPickup:
+        return 0.2;
+      case PickupStatus.driverAllocated:
+        return 0.4;
       case PickupStatus.inProgress:
-        return 0.75;
+        return 0.8;
       case PickupStatus.completed:
         return 1.0;
       case PickupStatus.failed:
@@ -261,7 +272,7 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'ID: ${_item.id}',
+                                'Ref: ${_item.referenceNumber}',
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: Colors.grey.shade600,
@@ -311,14 +322,46 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                             color: Colors.black87,
                           ),
                         ),
-                        if (_item.description.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _item.description,
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey.shade700,
+                            height: 1.4,
+                          ),
+                        ),
+                        if (_item.notes.isNotEmpty) ...[
                           const SizedBox(height: 12),
-                          Text(
-                            _item.description,
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey.shade700,
-                              height: 1.4,
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.amber.shade200,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.note_alt_outlined,
+                                  size: 18,
+                                  color: Colors.amber.shade700,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _item.notes,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.amber.shade700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -328,14 +371,64 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
 
                   const SizedBox(height: 16),
 
-                  // Location & Contact Card
+                  // Farmer Information Card
+                  _buildCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _SectionHeader(
+                          icon: Icons.person,
+                          title: 'Farmer Information',
+                        ),
+                        const SizedBox(height: 20),
+                        _buildDetailRow(
+                          icon: Icons.person_outline,
+                          label: 'Farmer Name',
+                          value: _item.farmerName,
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.phone_outlined,
+                          label: 'Contact Number',
+                          value: _item.farmerContactNumber,
+                          isClickable: true,
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            // Handle phone call
+                          },
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.email_outlined,
+                          label: 'Email',
+                          value: _item.farmerEmail,
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.location_city_outlined,
+                          label: 'District',
+                          value: _item.farmerDistrict,
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.map_outlined,
+                          label: 'Province',
+                          value: _item.farmerProvince,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Pickup Location Card
                   _buildCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const _SectionHeader(
                           icon: Icons.location_on,
-                          title: 'Location & Contact',
+                          title: 'Pickup Location',
                         ),
                         const SizedBox(height: 20),
                         _buildDetailRow(
@@ -344,92 +437,163 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                           value: _item.address,
                           showDivider: true,
                         ),
-                        _buildDetailRow(
-                          icon: Icons.person_outline,
-                          label: 'Contact Person',
-                          value: _item.contactPerson,
-                          showDivider: true,
-                        ),
-                        _buildDetailRow(
-                          icon: Icons.phone_outlined,
-                          label: 'Phone Number',
-                          value: _item.contactPhone,
-                          isClickable: true,
-                          onTap: () {
-                            // Handle phone call
-                            HapticFeedback.lightImpact();
-                          },
-                          showDivider: true,
-                        ),
+                        if (_item.pickupLocation != null) ...[
+                          _buildDetailRow(
+                            icon: Icons.home_outlined,
+                            label: 'Location Type',
+                            value: _item.pickupLocation!.type.toUpperCase(),
+                            showDivider: true,
+                          ),
+                          if (_item.pickupLocation!.isDefault)
+                            _buildDetailRow(
+                              icon: Icons.star_outline,
+                              label: 'Default Location',
+                              value: 'Yes',
+                              showDivider: true,
+                            ),
+                        ],
                         _buildDetailRow(
                           icon: Icons.schedule,
                           label: 'Scheduled Time',
                           value: _formatDateTime(_item.scheduledTime),
+                          showDivider: true,
                         ),
+                        if (_item.createdAt != null)
+                          _buildDetailRow(
+                            icon: Icons.access_time,
+                            label: 'Request Created',
+                            value: _formatDateTime(_item.createdAt!),
+                          ),
                       ],
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // Items Card
-                  if (_item.items.isNotEmpty)
+                  // Products Card
+                  if (_item.products.isNotEmpty)
                     _buildCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _SectionHeader(
                             icon: Icons.inventory_2_outlined,
-                            title: 'Items to Pickup',
-                            subtitle: '${_item.items.length} items',
+                            title: 'Products to Pickup',
+                            subtitle: '${_item.products.length} items',
                           ),
                           const SizedBox(height: 20),
-                          ..._item.items.asMap().entries.map(
+                          ..._item.products.asMap().entries.map(
                                 (entry) {
                               final index = entry.key;
-                              final item = entry.value;
+                              final product = entry.value;
                               return Padding(
                                 padding: EdgeInsets.only(
-                                  bottom: index < _item.items.length - 1 ? 16 : 0,
+                                  bottom: index < _item.products.length - 1 ? 16 : 0,
                                 ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 24,
-                                      height: 24,
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade100,
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: Colors.grey.shade300,
-                                          width: 1.5,
+                                child: Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: Colors.grey.shade200,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.shade100,
+                                          borderRadius: BorderRadius.circular(6),
                                         ),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          '${index + 1}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade600,
+                                        child: Center(
+                                          child: Text(
+                                            '${index + 1}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.blue.shade600,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Text(
-                                        item,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          color: Colors.black87,
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              product.productName,
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w600,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Quantity: ${product.amount}',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: Colors.grey.shade600,
+                                              ),
+                                            ),
+                                          ],
                                         ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+
+                          // Total Price Section
+                          const SizedBox(height: 20),
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.green.shade200,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.account_balance_wallet_outlined,
+                                      color: Colors.green.shade600,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Total Value',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.green.shade700,
                                       ),
                                     ),
                                   ],
                                 ),
-                              );
-                            },
+                                Text(
+                                  'Rs. ${_item.totalPrice.toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -446,13 +610,15 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                       child: ElevatedButton(
                         onPressed: _isUpdatingStatus
                             ? null
-                            : (_item.status == PickupStatus.pending
+                            : (_item.status == PickupStatus.pendingPickup ||
+                            _item.status == PickupStatus.driverAllocated
                             ? () => _updateStatus(PickupStatus.inProgress)
                             : (_item.status == PickupStatus.inProgress
                             ? () => _updateStatus(PickupStatus.completed)
                             : null)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _item.status == PickupStatus.pending
+                          backgroundColor: _item.status == PickupStatus.pendingPickup ||
+                              _item.status == PickupStatus.driverAllocated
                               ? Colors.blue.shade600
                               : Colors.green.shade600,
                           foregroundColor: Colors.white,
@@ -472,7 +638,8 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                           ),
                         )
                             : Text(
-                          _item.status == PickupStatus.pending
+                          _item.status == PickupStatus.pendingPickup ||
+                              _item.status == PickupStatus.driverAllocated
                               ? 'Start Pickup'
                               : 'Mark as Completed',
                           style: const TextStyle(
