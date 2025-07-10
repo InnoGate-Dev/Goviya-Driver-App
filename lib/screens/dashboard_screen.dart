@@ -48,9 +48,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (e) {
       print('Error initializing dashboard: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading dashboard: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error loading dashboard: $e')));
       }
       setState(() => isLoading = false);
     }
@@ -73,7 +73,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         type: BottomNavigationBarType.fixed,
         selectedItemColor: AppConstants.primaryColor,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Dashboard'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.dashboard),
+            label: 'Dashboard',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.list_alt), label: 'Pickups'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
@@ -114,13 +117,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final inProgressCount = pickupItems
-        .where((item) => item.status == PickupStatus.inProgress)
-        .length;
+    final inProgressCount =
+        pickupItems
+            .where((item) => item.status == PickupStatus.pendingPickup)
+            .length;
 
-    final completedCount = pickupItems
-        .where((item) => item.status == PickupStatus.completed)
-        .length;
+    final completedCount =
+        pickupItems
+            .where((item) => item.status == PickupStatus.completed)
+            .length;
 
     final recentItems = pickupItems.take(3).toList(); // Top 3 recent
 
@@ -179,7 +184,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 20),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppConstants.defaultPadding),
+            padding: EdgeInsets.symmetric(
+              horizontal: AppConstants.defaultPadding,
+            ),
             child: Text(
               'Recent Pickups',
               style: TextStyle(
@@ -190,20 +197,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          ...recentItems.map((item) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: PickupCard(
-              item: item,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PickupDetailScreen(item: item),
-                  ),
-                );
-              },
+          ...recentItems.map(
+            (item) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: PickupCard(
+                item: item,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PickupDetailScreen(item: item),
+                    ),
+                  );
+                },
+              ),
             ),
-          )),
+          ),
           const SizedBox(height: 20),
         ],
       ),

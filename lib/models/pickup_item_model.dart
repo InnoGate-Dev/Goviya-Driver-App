@@ -1,12 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum PickupStatus {
-  pendingPickup,
-  inProgress,
-  completed,
-  failed,
-  driverAllocated
-}
+enum PickupStatus { pendingPickup, Ontheway, completed }
 
 class ProductItem {
   final String productName;
@@ -88,7 +82,6 @@ class PickupItem {
   final String referenceNumber;
   final String notificationStatus;
   final double totalPrice;
-
 
   // Farmer data
   final String farmerName;
@@ -261,14 +254,8 @@ class PickupItem {
     switch (allocationStatus.toLowerCase()) {
       case 'pending pickup':
         return PickupStatus.pendingPickup;
-      case 'in progress':
-        return PickupStatus.inProgress;
       case 'completed':
         return PickupStatus.completed;
-      case 'failed':
-        return PickupStatus.failed;
-      case 'driver allocated':
-        return PickupStatus.driverAllocated;
       default:
         return PickupStatus.pendingPickup;
     }
@@ -276,7 +263,8 @@ class PickupItem {
 
   int get priority => isActive ? 1 : 2;
 
-  List<String> get items => products.map((p) => '${p.productName} (${p.amount})').toList();
+  List<String> get items =>
+      products.map((p) => '${p.productName} (${p.amount})').toList();
 
   // CopyWith method
   PickupItem copyWith({
@@ -362,10 +350,11 @@ Future<List<PickupItem>> GetAllocatedPickupsAsObjects(String userId) async {
     print("Function called to get Allocation");
     print("Getting allocation for ${userId}");
     // Get driver allocations
-    QuerySnapshot querySnapshot = await _db
-        .collection('driver_allocation')
-        .where("driverId", isEqualTo: userId)
-        .get();
+    QuerySnapshot querySnapshot =
+        await _db
+            .collection('driver_allocation')
+            .where("driverId", isEqualTo: userId)
+            .get();
     print(querySnapshot);
     List<PickupItem> pickupItems = [];
 
@@ -377,20 +366,20 @@ Future<List<PickupItem>> GetAllocatedPickupsAsObjects(String userId) async {
       try {
         // Get notification details
         String notificationId = allocation['notificationId'];
-        DocumentSnapshot notificationDoc = await _db
-            .collection('harvest_notification')
-            .doc(notificationId)
-            .get();
+        DocumentSnapshot notificationDoc =
+            await _db
+                .collection('harvest_notification')
+                .doc(notificationId)
+                .get();
 
         if (notificationDoc.exists) {
-          Map<String, dynamic> notificationData = notificationDoc.data() as Map<String, dynamic>;
+          Map<String, dynamic> notificationData =
+              notificationDoc.data() as Map<String, dynamic>;
 
           // Get farmer details
           String farmerId = notificationData['farmer_id'];
-          DocumentSnapshot farmerDoc = await _db
-              .collection('user_data')
-              .doc(farmerId)
-              .get();
+          DocumentSnapshot farmerDoc =
+              await _db.collection('user_data').doc(farmerId).get();
 
           Map<String, dynamic> farmerData = {};
           if (farmerDoc.exists) {

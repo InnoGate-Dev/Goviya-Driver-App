@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/pickup_item_model.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PickupDetailScreen extends StatefulWidget {
   final PickupItem item;
@@ -22,6 +23,8 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
   void initState() {
     super.initState();
     _item = widget.item;
+    print("Allocation ID: ${_item.allocationId}");
+    print("Notification ID: ${_item.notificationId}");
     _statusAnimationController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -116,14 +119,10 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
     switch (status) {
       case PickupStatus.pendingPickup:
         return Colors.amber.shade600;
-      case PickupStatus.driverAllocated:
-        return Colors.blue.shade600;
-      case PickupStatus.inProgress:
+      case PickupStatus.Ontheway:
         return Colors.purple.shade600;
       case PickupStatus.completed:
         return Colors.green.shade600;
-      case PickupStatus.failed:
-        return Colors.red.shade600;
     }
   }
 
@@ -131,14 +130,10 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
     switch (status) {
       case PickupStatus.pendingPickup:
         return Icons.schedule;
-      case PickupStatus.driverAllocated:
-        return Icons.assignment_ind;
-      case PickupStatus.inProgress:
+      case PickupStatus.Ontheway:
         return Icons.local_shipping;
       case PickupStatus.completed:
         return Icons.check_circle;
-      case PickupStatus.failed:
-        return Icons.error;
     }
   }
 
@@ -146,56 +141,48 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
     switch (status) {
       case PickupStatus.pendingPickup:
         return 'Pending Pickup';
-      case PickupStatus.driverAllocated:
-        return 'Driver Allocated';
-      case PickupStatus.inProgress:
-        return 'In Progress';
+      case PickupStatus.Ontheway:
+        return 'On the Way';
       case PickupStatus.completed:
         return 'Completed';
-      case PickupStatus.failed:
-        return 'Failed';
     }
   }
 
-  String _formatDateTime(DateTime dateTime) {
-    final months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
+  // String _formatDateTime(DateTime dateTime) {
+  //   final months = [
+  //     'Jan',
+  //     'Feb',
+  //     'Mar',
+  //     'Apr',
+  //     'May',
+  //     'Jun',
+  //     'Jul',
+  //     'Aug',
+  //     'Sep',
+  //     'Oct',
+  //     'Nov',
+  //     'Dec',
+  //   ];
 
-    final day = dateTime.day;
-    final month = months[dateTime.month - 1];
-    final year = dateTime.year;
-    final hour = dateTime.hour;
-    final minute = dateTime.minute.toString().padLeft(2, '0');
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final displayHour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+  //   final day = dateTime.day;
+  //   final month = months[dateTime.month - 1];
+  //   final year = dateTime.year;
+  //   final hour = dateTime.hour;
+  //   final minute = dateTime.minute.toString().padLeft(2, '0');
+  //   final period = hour >= 12 ? 'PM' : 'AM';
+  //   final displayHour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
 
-    return '$day $month $year at $displayHour:$minute $period';
-  }
+  //   return '$day $month $year at $displayHour:$minute $period';
+  // }
 
   double _getProgressValue() {
     switch (_item.status) {
       case PickupStatus.pendingPickup:
         return 0.2;
-      case PickupStatus.driverAllocated:
+      case PickupStatus.Ontheway:
         return 0.4;
-      case PickupStatus.inProgress:
-        return 0.8;
       case PickupStatus.completed:
         return 1.0;
-      case PickupStatus.failed:
-        return 0.0;
     }
   }
 
@@ -386,11 +373,6 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                           icon: Icons.phone_outlined,
                           label: 'Contact Number',
                           value: _item.farmerContactNumber,
-                          isClickable: true,
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            // Handle phone call
-                          },
                           showDivider: true,
                         ),
                         _buildDetailRow(
@@ -606,21 +588,16 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                         onPressed:
                             _isUpdatingStatus
                                 ? null
-                                : (_item.status == PickupStatus.pendingPickup ||
-                                        _item.status ==
-                                            PickupStatus.driverAllocated
-                                    ? () =>
-                                        _updateStatus(PickupStatus.inProgress)
-                                    : (_item.status == PickupStatus.inProgress
+                                : (_item.status == PickupStatus.pendingPickup
+                                    ? () => _updateStatus(PickupStatus.Ontheway)
+                                    : (_item.status == PickupStatus.Ontheway
                                         ? () => _updateStatus(
                                           PickupStatus.completed,
                                         )
                                         : null)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor:
-                              _item.status == PickupStatus.pendingPickup ||
-                                      _item.status ==
-                                          PickupStatus.driverAllocated
+                              _item.status == PickupStatus.pendingPickup
                                   ? Colors.blue.shade600
                                   : Colors.green.shade600,
                           foregroundColor: Colors.white,
@@ -643,9 +620,7 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                                   ),
                                 )
                                 : Text(
-                                  _item.status == PickupStatus.pendingPickup ||
-                                          _item.status ==
-                                              PickupStatus.driverAllocated
+                                  _item.status == PickupStatus.pendingPickup
                                       ? 'Start Pickup'
                                       : 'Mark as Completed',
                                   style: const TextStyle(
@@ -661,54 +636,135 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                     // Secondary Actions
                     Row(
                       children: [
+                        // Expanded(
+                        //   child: SizedBox(
+                        //     height: 48,
+                        //     child: OutlinedButton.icon(
+                        //       onPressed: () {
+                        //         HapticFeedback.lightImpact();
+                        //         ScaffoldMessenger.of(context).showSnackBar(
+                        //           SnackBar(
+                        //             content: const Row(
+                        //               children: [
+                        //                 Icon(
+                        //                   Icons.navigation,
+                        //                   color: Colors.white,
+                        //                   size: 20,
+                        //                 ),
+                        //                 SizedBox(width: 12),
+                        //                 Text('Opening navigation...'),
+                        //               ],
+                        //             ),
+                        //             backgroundColor: Colors.blue.shade600,
+                        //             behavior: SnackBarBehavior.floating,
+                        //             shape: RoundedRectangleBorder(
+                        //               borderRadius: BorderRadius.circular(12),
+                        //             ),
+                        //             margin: const EdgeInsets.all(16),
+                        //           ),
+                        //         );
+                        //       },
+                        //       icon: const Icon(Icons.navigation, size: 18),
+                        //       label: const Text('Navigate'),
+                        //       style: OutlinedButton.styleFrom(
+                        //         foregroundColor: Colors.blue.shade600,
+                        //         side: BorderSide(color: Colors.blue.shade600),
+                        //         shape: RoundedRectangleBorder(
+                        //           borderRadius: BorderRadius.circular(12),
+                        //         ),
+                        //       ),
+                        //     ),
+                        //   ),
+                        //),
+                        //const SizedBox(width: 12),
                         Expanded(
                           child: SizedBox(
                             height: 48,
                             child: OutlinedButton.icon(
-                              onPressed: () {
+                              onPressed: () async {
                                 HapticFeedback.lightImpact();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Row(
-                                      children: [
-                                        Icon(
-                                          Icons.navigation,
-                                          color: Colors.white,
-                                          size: 20,
+
+                                // Show confirmation dialog
+                                bool? shouldCall = await showDialog<bool>(
+                                  context: context,
+                                  builder: (BuildContext context) {
+                                    return AlertDialog(
+                                      title: const Text('Make Phone Call'),
+                                      content: const Text(
+                                        'Do you want to make a phone call?',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed:
+                                              () => Navigator.of(
+                                                context,
+                                              ).pop(false),
+                                          child: const Text('Cancel'),
                                         ),
-                                        SizedBox(width: 12),
-                                        Text('Opening navigation...'),
+                                        TextButton(
+                                          onPressed:
+                                              () => Navigator.of(
+                                                context,
+                                              ).pop(true),
+                                          child: const Text('Call'),
+                                        ),
                                       ],
-                                    ),
-                                    backgroundColor: Colors.blue.shade600,
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    margin: const EdgeInsets.all(16),
-                                  ),
+                                    );
+                                  },
                                 );
-                              },
-                              icon: const Icon(Icons.navigation, size: 18),
-                              label: const Text('Navigate'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.blue.shade600,
-                                side: BorderSide(color: Colors.blue.shade600),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                HapticFeedback.lightImpact();
-                                // Handle call action
+
+                                if (shouldCall == true) {
+                                  // Make phone call using farmer contact number
+                                  final String phoneNumber =
+                                      _item.farmerContactNumber;
+
+                                  if (phoneNumber.isNotEmpty) {
+                                    final Uri phoneUri = Uri(
+                                      scheme: 'tel',
+                                      path: phoneNumber,
+                                    );
+
+                                    try {
+                                      if (await canLaunchUrl(phoneUri)) {
+                                        await launchUrl(phoneUri);
+                                      } else {
+                                        // Show error if phone app cannot be launched
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Unable to make phone call',
+                                            ),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      // Handle any errors
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Error making phone call: $e',
+                                          ),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
+                                    }
+                                  } else {
+                                    // Show error if phone number is empty
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Phone number not available',
+                                        ),
+                                        backgroundColor: Colors.orange,
+                                      ),
+                                    );
+                                  }
+                                }
                               },
                               icon: const Icon(Icons.phone, size: 18),
                               label: const Text('Call'),

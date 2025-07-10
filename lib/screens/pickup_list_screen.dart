@@ -34,7 +34,9 @@ class _PickupListScreenState extends State<PickupListScreen> {
       // Await the getUserId() function since it returns a Future<String?>
       final userId = await getUserId();
       print("Getting allocation : ${userId}");
-      Map<String, dynamic> userdata = await _firebaseService.GetUserDetailById(userId!);
+      Map<String, dynamic> userdata = await _firebaseService.GetUserDetailById(
+        userId!,
+      );
       print("User data : ${userdata}");
       // Check if userId is not null before proceeding
       print("User Id : ${userdata['id']}");
@@ -67,8 +69,8 @@ class _PickupListScreenState extends State<PickupListScreen> {
       case 'Pending':
         filterStatus = PickupStatus.pendingPickup;
         break;
-      case 'In Progress':
-        filterStatus = PickupStatus.inProgress;
+      case 'On the Way':
+        filterStatus = PickupStatus.Ontheway;
         break;
       case 'Completed':
         filterStatus = PickupStatus.completed;
@@ -108,15 +110,18 @@ class _PickupListScreenState extends State<PickupListScreen> {
                     backgroundColor: Colors.white,
                     selectedColor: AppConstants.primaryColor.withOpacity(0.2),
                     labelStyle: TextStyle(
-                      color: isSelected
-                          ? AppConstants.primaryColor
-                          : AppConstants.textSecondary,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      color:
+                          isSelected
+                              ? AppConstants.primaryColor
+                              : AppConstants.textSecondary,
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
                     side: BorderSide(
-                      color: isSelected
-                          ? AppConstants.primaryColor
-                          : Colors.grey.shade300,
+                      color:
+                          isSelected
+                              ? AppConstants.primaryColor
+                              : Colors.grey.shade300,
                     ),
                   ),
                 );
@@ -124,38 +129,49 @@ class _PickupListScreenState extends State<PickupListScreen> {
             ),
           ),
           Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _filteredItems.isEmpty
-                ? const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.inbox_outlined, size: 64, color: AppConstants.textSecondary),
-                  SizedBox(height: 16),
-                  Text(
-                    'No pickups found',
-                    style: TextStyle(fontSize: 18, color: AppConstants.textSecondary),
-                  ),
-                ],
-              ),
-            )
-                : ListView.builder(
-              padding: const EdgeInsets.only(top: 10),
-              itemCount: _filteredItems.length,
-              itemBuilder: (context, index) {
-                final item = _filteredItems[index];
-                return PickupCard(
-                  item: item,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => PickupDetailScreen(item: item),
+            child:
+                _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _filteredItems.isEmpty
+                    ? const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 64,
+                            color: AppConstants.textSecondary,
+                          ),
+                          SizedBox(height: 16),
+                          Text(
+                            'No pickups found',
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: AppConstants.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                    : ListView.builder(
+                      padding: const EdgeInsets.only(top: 10),
+                      itemCount: _filteredItems.length,
+                      itemBuilder: (context, index) {
+                        final item = _filteredItems[index];
+                        return PickupCard(
+                          item: item,
+                          onTap:
+                              () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder:
+                                      (context) =>
+                                          PickupDetailScreen(item: item),
+                                ),
+                              ),
+                        );
+                      },
                     ),
-                  ),
-                );
-              },
-            ),
           ),
         ],
       ),

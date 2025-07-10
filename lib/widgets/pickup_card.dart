@@ -6,24 +6,16 @@ class PickupCard extends StatelessWidget {
   final PickupItem item;
   final VoidCallback onTap;
 
-  const PickupCard({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const PickupCard({super.key, required this.item, required this.onTap});
 
   Color _getStatusColor() {
     switch (item.status) {
       case PickupStatus.pendingPickup:
         return AppConstants.warningColor;
-      case PickupStatus.inProgress:
+      case PickupStatus.Ontheway:
         return AppConstants.infoColor;
       case PickupStatus.completed:
         return AppConstants.successColor;
-      case PickupStatus.failed:
-        return AppConstants.errorColor;
-      case PickupStatus.driverAllocated:
-        return AppConstants.infoColor; // Using info color for driver allocated
     }
   }
 
@@ -31,14 +23,10 @@ class PickupCard extends StatelessWidget {
     switch (item.status) {
       case PickupStatus.pendingPickup:
         return 'Pending Pickup';
-      case PickupStatus.inProgress:
-        return 'In Progress';
+      case PickupStatus.Ontheway:
+        return 'On the Way';
       case PickupStatus.completed:
         return 'Completed';
-      case PickupStatus.failed:
-        return 'Failed';
-      case PickupStatus.driverAllocated:
-        return 'Driver Allocated';
     }
   }
 
@@ -46,14 +34,10 @@ class PickupCard extends StatelessWidget {
     switch (item.status) {
       case PickupStatus.pendingPickup:
         return Icons.schedule_rounded;
-      case PickupStatus.inProgress:
+      case PickupStatus.Ontheway:
         return Icons.local_shipping_rounded;
       case PickupStatus.completed:
         return Icons.check_circle_rounded;
-      case PickupStatus.failed:
-        return Icons.error_rounded;
-      case PickupStatus.driverAllocated:
-        return Icons.person_rounded;
     }
   }
 
@@ -108,10 +92,7 @@ class PickupCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppConstants.borderRadius),
               border: Border(
-                left: BorderSide(
-                  color: _getStatusColor(),
-                  width: 4,
-                ),
+                left: BorderSide(color: _getStatusColor(), width: 4),
               ),
             ),
             child: Padding(
@@ -157,7 +138,10 @@ class PickupCard extends StatelessWidget {
                       const SizedBox(width: 16),
                       // Status badge with icon
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: _getStatusColor().withOpacity(0.12),
                           borderRadius: BorderRadius.circular(20),
@@ -220,10 +204,14 @@ class PickupCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppConstants.primaryColor.withOpacity(0.1),
+                                color: AppConstants.primaryColor.withOpacity(
+                                  0.1,
+                                ),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: AppConstants.primaryColor.withOpacity(0.2),
+                                  color: AppConstants.primaryColor.withOpacity(
+                                    0.2,
+                                  ),
                                   width: 1,
                                 ),
                               ),
@@ -241,7 +229,8 @@ class PickupCard extends StatelessWidget {
                                   Text(
                                     'LOCATION',
                                     style: TextStyle(
-                                      color: AppConstants.textSecondary.withOpacity(0.7),
+                                      color: AppConstants.textSecondary
+                                          .withOpacity(0.7),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.8,
@@ -279,7 +268,9 @@ class PickupCard extends StatelessWidget {
                                 color: AppConstants.infoColor.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: AppConstants.infoColor.withOpacity(0.2),
+                                  color: AppConstants.infoColor.withOpacity(
+                                    0.2,
+                                  ),
                                   width: 1,
                                 ),
                               ),
@@ -297,7 +288,8 @@ class PickupCard extends StatelessWidget {
                                   Text(
                                     'TIME',
                                     style: TextStyle(
-                                      color: AppConstants.textSecondary.withOpacity(0.7),
+                                      color: AppConstants.textSecondary
+                                          .withOpacity(0.7),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.8,
@@ -329,7 +321,10 @@ class PickupCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: _getPriorityColor(),
                             borderRadius: BorderRadius.circular(16),
