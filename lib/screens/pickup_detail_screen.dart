@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/pickup_item_model.dart';
-// import '../util/constants.dart';
-// import '../widgets/custom_app_bar.dart';
 
 class PickupDetailScreen extends StatefulWidget {
   final PickupItem item;
@@ -159,32 +157,32 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
     }
   }
 
-  // String _formatDateTime(DateTime dateTime) {
-  //   final months = [
-  //     'Jan',
-  //     'Feb',
-  //     'Mar',
-  //     'Apr',
-  //     'May',
-  //     'Jun',
-  //     'Jul',
-  //     'Aug',
-  //     'Sep',
-  //     'Oct',
-  //     'Nov',
-  //     'Dec',
-  //   ];
+  String _formatDateTime(DateTime dateTime) {
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
 
-  //   final day = dateTime.day;
-  //   final month = months[dateTime.month - 1];
-  //   final year = dateTime.year;
-  //   final hour = dateTime.hour;
-  //   final minute = dateTime.minute.toString().padLeft(2, '0');
-  //   final period = hour >= 12 ? 'PM' : 'AM';
-  //   final displayHour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+    final day = dateTime.day;
+    final month = months[dateTime.month - 1];
+    final year = dateTime.year;
+    final hour = dateTime.hour;
+    final minute = dateTime.minute.toString().padLeft(2, '0');
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final displayHour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
 
-  //   return '$day $month $year at $displayHour:$minute $period';
-  // }
+    return '$day $month $year at $displayHour:$minute $period';
+  }
 
   double _getProgressValue() {
     switch (_item.status) {
