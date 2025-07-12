@@ -6,7 +6,7 @@ class StateManager {
 
   // Available status states
   static const String statusOnTheWay = 'On the Way';
-  static const String statusPickup = 'Pickup';
+  static const String statusPickup = 'picked';
 
   //update harvest notification as on the way
   Future<bool> updateToOnTheWayHarvestNotification(

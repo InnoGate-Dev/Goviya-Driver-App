@@ -74,7 +74,10 @@ class _PickupListScreenState extends State<PickupListScreen> {
         filterStatus = PickupStatus.ontheway;
         break;
       case 'Completed':
-        filterStatus = PickupStatus.completed;
+        filterStatus = PickupStatus.picked;
+        break;
+      case 'Error':
+        filterStatus = PickupStatus.error;
         break;
     }
 

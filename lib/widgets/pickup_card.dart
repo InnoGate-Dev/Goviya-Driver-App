@@ -16,6 +16,10 @@ class PickupCard extends StatelessWidget {
         return AppConstants.infoColor;
       case PickupStatus.completed:
         return AppConstants.successColor;
+      case PickupStatus.picked:
+        return AppConstants.successColor;
+      case PickupStatus.error:
+        return AppConstants.errorColor;
     }
   }
 
@@ -27,6 +31,10 @@ class PickupCard extends StatelessWidget {
         return 'On the Way';
       case PickupStatus.completed:
         return 'Completed';
+      case PickupStatus.picked:
+        return 'Picked';
+      case PickupStatus.error:
+        return 'Error';
     }
   }
 
@@ -38,6 +46,10 @@ class PickupCard extends StatelessWidget {
         return Icons.local_shipping_rounded;
       case PickupStatus.completed:
         return Icons.check_circle_rounded;
+      case PickupStatus.picked:
+        return Icons.check_circle_rounded;
+      case PickupStatus.error:
+        return Icons.error_rounded;
     }
   }
 

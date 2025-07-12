@@ -55,6 +55,10 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         break;
       case PickupStatus.pendingPickup:
         break;
+      case PickupStatus.picked:
+        break;
+      case PickupStatus.error:
+        break;
     }
   }
 
@@ -315,6 +319,18 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
           'color': Colors.green.shade600,
           'onPressed': null,
         };
+      case PickupStatus.error:
+        return {
+          'text': 'Error',
+          'color': Colors.red.shade600,
+          'onPressed': null,
+        };
+      default:
+        return {
+          'text': 'Unknown',
+          'color': Colors.grey.shade600,
+          'onPressed': null,
+        };
     }
   }
 
@@ -324,8 +340,12 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         return Colors.amber.shade600;
       case PickupStatus.ontheway:
         return Colors.purple.shade600;
+      case PickupStatus.picked:
+        return Colors.yellow.shade600;
       case PickupStatus.completed:
         return Colors.green.shade600;
+      case PickupStatus.error:
+        return Colors.red.shade600;
     }
   }
 
@@ -337,6 +357,10 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         return Icons.local_shipping;
       case PickupStatus.completed:
         return Icons.check_circle;
+      case PickupStatus.error:
+        return Icons.error;
+      case PickupStatus.picked:
+        return Icons.local_shipping;
     }
   }
 
@@ -348,6 +372,10 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         return 'On the Way';
       case PickupStatus.completed:
         return 'Completed';
+      case PickupStatus.picked:
+        return 'Picked';
+      case PickupStatus.error:
+        return 'Error';
     }
   }
 
@@ -357,8 +385,12 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         return 0.2;
       case PickupStatus.ontheway:
         return 0.4;
+      case PickupStatus.picked:
+        return 0.6;
       case PickupStatus.completed:
         return 1.0;
+      case PickupStatus.error:
+        return 0.0;
     }
   }
 
