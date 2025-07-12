@@ -179,6 +179,7 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         });
 
         _showSuccessMessage('Reference number validated successfully');
+        _markAsCompleted();
       } else {
         setState(() {
           _isValidatingReference = false;
@@ -313,9 +314,9 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
           'color': Colors.orange.shade600,
           'onPressed': _handlePickHarvest,
         };
-      case PickupStatus.completed:
+      case PickupStatus.picked:
         return {
-          'text': 'Completed',
+          'text': 'Pickup Completed',
           'color': Colors.green.shade600,
           'onPressed': null,
         };
@@ -373,7 +374,7 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
       case PickupStatus.completed:
         return 'Completed';
       case PickupStatus.picked:
-        return 'Picked';
+        return 'picked';
       case PickupStatus.error:
         return 'Error';
     }
@@ -411,7 +412,7 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
       body: SingleChildScrollView(

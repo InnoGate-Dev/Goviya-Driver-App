@@ -16,7 +16,7 @@ class PickupListScreen extends StatefulWidget {
 
 class _PickupListScreenState extends State<PickupListScreen> {
   String _selectedFilter = 'All';
-  final List<String> _filters = ['All', 'Pending', 'In Progress', 'Completed'];
+  final List<String> _filters = ['All', 'Pending', 'On the way', 'Completed'];
   final _firebaseService = FirestoreUserService();
   bool _loading = true;
   List<PickupItem> _allItems = [];
@@ -164,15 +164,18 @@ class _PickupListScreenState extends State<PickupListScreen> {
                         final item = _filteredItems[index];
                         return PickupCard(
                           item: item,
-                          onTap:
-                              () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder:
-                                      (context) =>
-                                          PickupDetailScreen(item: item),
-                                ),
+                          onTap: () async {
+                            final updated = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (context) => PickupDetailScreen(item: item),
                               ),
+                            );
+                            if (updated == true) {
+                              _loadPickupData(); // Re-fetch fresh data from Firestore
+                            }
+                          },
                         );
                       },
                     ),
