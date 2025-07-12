@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum PickupStatus { pendingPickup, Ontheway, completed }
+enum PickupStatus { pendingPickup, ontheway, completed }
 
 class ProductItem {
   final String productName;
@@ -254,6 +254,8 @@ class PickupItem {
     switch (allocationStatus.toLowerCase()) {
       case 'pending pickup':
         return PickupStatus.pendingPickup;
+      case 'on the way':
+        return PickupStatus.ontheway;
       case 'completed':
         return PickupStatus.completed;
       default:

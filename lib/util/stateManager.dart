@@ -5,11 +5,10 @@ class StateManager {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   // Available status states
-  static const String statusOnTheWay = 'on_the_way';
-  static const String statusPickup = 'pickup';
-  static const String statusDelivered = 'delivered';
-  static const String statusCancelled = 'cancelled';
+  static const String statusOnTheWay = 'On the Way';
+  static const String statusPickup = 'Pickup';
 
+  //update harvest notification as on the way
   Future<bool> updateToOnTheWayHarvestNotification(
     String notificationId,
   ) async {
@@ -49,8 +48,9 @@ class StateManager {
     }
   }
 
-  Future<bool> updateToOnTheWayDriverAllocation(String allocationId) async {
-    if (allocationId.isEmpty) {
+  //update driver allocation as on the way
+  Future<bool> updateToOnTheWayDriverAllocation(String nonotificationId) async {
+    if (nonotificationId.isEmpty) {
       developer.log('Error: allocationId cannot be empty', level: 1000);
       return false;
     }
@@ -60,7 +60,7 @@ class StateManager {
 
       // Check if document exists first
       final docSnapshot =
-          await _db.collection("driver_allocation").doc(allocationId).get();
+          await _db.collection("driver_allocation").doc(nonotificationId).get();
 
       if (!docSnapshot.exists) {
         developer.log(
@@ -70,7 +70,7 @@ class StateManager {
         return false;
       }
 
-      await _db.collection("driver_allocation").doc(allocationId).update({
+      await _db.collection("driver_allocation").doc(nonotificationId).update({
         "status": statusOnTheWay,
         "updated_at": FieldValue.serverTimestamp(),
       });
@@ -83,8 +83,9 @@ class StateManager {
     }
   }
 
-  Future<bool> updateToPickupDriverAllocation(String allocationId) async {
-    if (allocationId.isEmpty) {
+  //update the driver allocation as pickup
+  Future<bool> updateToPickupDriverAllocation(String notificationId) async {
+    if (notificationId.isEmpty) {
       developer.log('Error: allocationId cannot be empty', level: 1000);
       return false;
     }
@@ -94,7 +95,7 @@ class StateManager {
 
       // Check if document exists first
       final docSnapshot =
-          await _db.collection("driver_allocation").doc(allocationId).get();
+          await _db.collection("driver_allocation").doc(notificationId).get();
 
       if (!docSnapshot.exists) {
         developer.log(
@@ -104,7 +105,7 @@ class StateManager {
         return false;
       }
 
-      await _db.collection("driver_allocation").doc(allocationId).update({
+      await _db.collection("driver_allocation").doc(notificationId).update({
         "status": statusPickup,
         "updated_at": FieldValue.serverTimestamp(),
       });
@@ -117,6 +118,7 @@ class StateManager {
     }
   }
 
+  //update the driver allocation as pickup
   Future<bool> updateToPickupHarvestNotification(String notificationId) async {
     if (notificationId.isEmpty) {
       developer.log('Error: notificationId cannot be empty', level: 1000);

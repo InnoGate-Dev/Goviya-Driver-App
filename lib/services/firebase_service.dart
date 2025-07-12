@@ -90,6 +90,8 @@ class FirebaseDataService {
             };
 
             enrichedPickups.add(enrichedPickup);
+            print('Enriched pickup: ${allocation}');
+            print('Enriched Notification pickup: ${notificationData}');
           } else {
             print('Notification document not found for ID: $notificationId');
           }

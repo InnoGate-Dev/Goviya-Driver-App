@@ -12,7 +12,7 @@ class PickupCard extends StatelessWidget {
     switch (item.status) {
       case PickupStatus.pendingPickup:
         return AppConstants.warningColor;
-      case PickupStatus.Ontheway:
+      case PickupStatus.ontheway:
         return AppConstants.infoColor;
       case PickupStatus.completed:
         return AppConstants.successColor;
@@ -23,7 +23,7 @@ class PickupCard extends StatelessWidget {
     switch (item.status) {
       case PickupStatus.pendingPickup:
         return 'Pending Pickup';
-      case PickupStatus.Ontheway:
+      case PickupStatus.ontheway:
         return 'On the Way';
       case PickupStatus.completed:
         return 'Completed';
@@ -34,7 +34,7 @@ class PickupCard extends StatelessWidget {
     switch (item.status) {
       case PickupStatus.pendingPickup:
         return Icons.schedule_rounded;
-      case PickupStatus.Ontheway:
+      case PickupStatus.ontheway:
         return Icons.local_shipping_rounded;
       case PickupStatus.completed:
         return Icons.check_circle_rounded;

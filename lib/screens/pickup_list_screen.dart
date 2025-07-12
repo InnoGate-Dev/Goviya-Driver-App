@@ -47,6 +47,7 @@ class _PickupListScreenState extends State<PickupListScreen> {
           _loading = false;
         });
         print("Allocations : ${pickups}");
+        print("Item status : ${pickups[0].status}");
       } else {
         print("User ID is null");
         setState(() {
@@ -70,7 +71,7 @@ class _PickupListScreenState extends State<PickupListScreen> {
         filterStatus = PickupStatus.pendingPickup;
         break;
       case 'On the Way':
-        filterStatus = PickupStatus.Ontheway;
+        filterStatus = PickupStatus.ontheway;
         break;
       case 'Completed':
         filterStatus = PickupStatus.completed;
