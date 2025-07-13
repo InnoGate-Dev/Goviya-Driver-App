@@ -6,57 +6,59 @@ class PickupCard extends StatelessWidget {
   final PickupItem item;
   final VoidCallback onTap;
 
-  const PickupCard({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const PickupCard({super.key, required this.item, required this.onTap});
 
   Color _getStatusColor() {
     switch (item.status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return AppConstants.warningColor;
-      case PickupStatus.inProgress:
+      case PickupStatus.ontheway:
         return AppConstants.infoColor;
       case PickupStatus.completed:
         return AppConstants.successColor;
-      case PickupStatus.failed:
+      case PickupStatus.picked:
+        return AppConstants.successColor;
+      case PickupStatus.error:
         return AppConstants.errorColor;
     }
   }
 
   String _getStatusText() {
     switch (item.status) {
-      case PickupStatus.pending:
-        return 'Pending';
-      case PickupStatus.inProgress:
-        return 'In Progress';
+      case PickupStatus.pendingPickup:
+        return 'Pending Pickup';
+      case PickupStatus.ontheway:
+        return 'On the Way';
       case PickupStatus.completed:
         return 'Completed';
-      case PickupStatus.failed:
-        return 'Failed';
+      case PickupStatus.picked:
+        return 'Picked';
+      case PickupStatus.error:
+        return 'Error';
     }
   }
 
   IconData _getStatusIcon() {
     switch (item.status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return Icons.schedule_rounded;
-      case PickupStatus.inProgress:
+      case PickupStatus.ontheway:
         return Icons.local_shipping_rounded;
       case PickupStatus.completed:
         return Icons.check_circle_rounded;
-      case PickupStatus.failed:
+      case PickupStatus.picked:
+        return Icons.check_circle_rounded;
+      case PickupStatus.error:
         return Icons.error_rounded;
     }
   }
 
   String _getPriorityText() {
     switch (item.priority) {
-      case 3:
-        return 'URGENT';
+      case 1:
+        return 'ACTIVE';
       case 2:
-        return 'HIGH';
+        return 'INACTIVE';
       default:
         return 'NORMAL';
     }
@@ -64,10 +66,10 @@ class PickupCard extends StatelessWidget {
 
   Color _getPriorityColor() {
     switch (item.priority) {
-      case 3:
-        return AppConstants.errorColor;
+      case 1:
+        return AppConstants.successColor;
       case 2:
-        return AppConstants.warningColor;
+        return AppConstants.textSecondary;
       default:
         return AppConstants.textSecondary;
     }
@@ -102,10 +104,7 @@ class PickupCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppConstants.borderRadius),
               border: Border(
-                left: BorderSide(
-                  color: _getStatusColor(),
-                  width: 4,
-                ),
+                left: BorderSide(color: _getStatusColor(), width: 4),
               ),
             ),
             child: Padding(
@@ -134,24 +133,27 @@ class PickupCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 6),
-                            Text(
-                              item.description,
-                              style: TextStyle(
-                                color: AppConstants.textSecondary.withOpacity(0.9),
-                                fontSize: 14,
-                                height: 1.4,
-                                letterSpacing: 0.1,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            // Text(
+                            //   item.description,
+                            //   style: TextStyle(
+                            //     color: AppConstants.textSecondary.withOpacity(0.9),
+                            //     fontSize: 14,
+                            //     height: 1.4,
+                            //     letterSpacing: 0.1,
+                            //   ),
+                            //   maxLines: 2,
+                            //   overflow: TextOverflow.ellipsis,
+                            // ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 16),
                       // Status badge with icon
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: _getStatusColor().withOpacity(0.12),
                           borderRadius: BorderRadius.circular(20),
@@ -214,10 +216,14 @@ class PickupCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppConstants.primaryColor.withOpacity(0.1),
+                                color: AppConstants.primaryColor.withOpacity(
+                                  0.1,
+                                ),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: AppConstants.primaryColor.withOpacity(0.2),
+                                  color: AppConstants.primaryColor.withOpacity(
+                                    0.2,
+                                  ),
                                   width: 1,
                                 ),
                               ),
@@ -235,7 +241,8 @@ class PickupCard extends StatelessWidget {
                                   Text(
                                     'LOCATION',
                                     style: TextStyle(
-                                      color: AppConstants.textSecondary.withOpacity(0.7),
+                                      color: AppConstants.textSecondary
+                                          .withOpacity(0.7),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.8,
@@ -273,7 +280,9 @@ class PickupCard extends StatelessWidget {
                                 color: AppConstants.infoColor.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: AppConstants.infoColor.withOpacity(0.2),
+                                  color: AppConstants.infoColor.withOpacity(
+                                    0.2,
+                                  ),
                                   width: 1,
                                 ),
                               ),
@@ -291,7 +300,8 @@ class PickupCard extends StatelessWidget {
                                   Text(
                                     'TIME',
                                     style: TextStyle(
-                                      color: AppConstants.textSecondary.withOpacity(0.7),
+                                      color: AppConstants.textSecondary
+                                          .withOpacity(0.7),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.8,
@@ -316,14 +326,17 @@ class PickupCard extends StatelessWidget {
                     ],
                   ),
 
-                  // Priority badge (if high priority)
-                  if (item.priority > 1) ...[
+                  // Priority badge
+                  if (item.priority == 1) ...[
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: _getPriorityColor(),
                             borderRadius: BorderRadius.circular(16),

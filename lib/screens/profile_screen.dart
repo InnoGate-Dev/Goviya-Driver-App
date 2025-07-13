@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goviya_driver/firebase/firebaseUserData.dart';
@@ -6,7 +7,6 @@ import 'package:goviya_driver/screens/login.dart';
 import 'package:goviya_driver/util/userData.dart';
 import '../util/constants.dart';
 import '../widgets/custom_app_bar.dart';
-import '../services/data_service.dart';
 import 'editprofile.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -29,7 +29,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Map<String, dynamic>? _userData;
   bool _isLoading = true;
   String _errorMessage = '';
-  String? userid; // Made nullable and properly initialized
+  String? userid;
 
   @override
   void initState() {
@@ -48,21 +48,16 @@ class _ProfileScreenState extends State<ProfileScreen>
       vsync: this,
     );
 
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeInOut,
-    ));
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeInOut),
+    );
 
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _slideController,
-      curve: Curves.easeOutCubic,
-    ));
+    ).animate(
+      CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+    );
   }
 
   @override
@@ -79,7 +74,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         _errorMessage = '';
       });
 
-      // Fixed: Get user ID properly
+      // Get user ID properly
       String? fetchedUserId = await getUserId();
 
       if (fetchedUserId == null) {
@@ -90,10 +85,12 @@ class _ProfileScreenState extends State<ProfileScreen>
         return;
       }
 
-      userid = fetchedUserId; // Assign to instance variable
+      userid = fetchedUserId;
 
-      // Fixed: Use correct method name
-      Map<String, dynamic> userdata = await _firebaseService.GetUserDetailById(userid!);
+      // Get user data
+      Map<String, dynamic> userdata = await _firebaseService.GetUserDetailById(
+        userid!,
+      );
 
       setState(() {
         _userData = userdata;
@@ -104,7 +101,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       // Start animations after data is loaded
       _fadeController.forward();
       _slideController.forward();
-
     } catch (e) {
       setState(() {
         _errorMessage = 'Failed to load user data: ${e.toString()}';
@@ -128,16 +124,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  // Fixed: Proper async method that returns UserModel
-  Future<UserModel> _getUserDataForEdit() async {
-    if (userid == null) {
-      throw Exception('User ID is null');
-    }
-
-    Map<String, dynamic> userData = await _firebaseService.GetUserDetailById(userid!);
-    return UserModel.fromMap(userData);
-  }
-
   // Helper methods to get user data safely
   String _getUserName() {
     return _userData?['name'] ?? _userData?['fullName'] ?? 'User Name';
@@ -152,22 +138,22 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   String _getPlateNumber() {
-    return _userData?['plate_no'] ?? _userData?['vehiclePlateNumber'] ?? 'Not provided';
+    return _userData?['plate_no'] ??
+        _userData?['vehiclePlateNumber'] ??
+        'Not provided';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      appBar: CustomAppBar(
-        title: 'Profile',
-
-      ),
-      body: _isLoading
-          ? _buildLoadingState()
-          : _errorMessage.isNotEmpty
-          ? _buildErrorState()
-          : _buildProfileContent(),
+      appBar: const CustomAppBar(title: 'Profile'),
+      body:
+          _isLoading
+              ? _buildLoadingState()
+              : _errorMessage.isNotEmpty
+              ? _buildErrorState()
+              : _buildProfileContent(),
     );
   }
 
@@ -180,10 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           SizedBox(height: 16),
           Text(
             'Loading profile...',
-            style: TextStyle(
-              fontSize: 16,
-              color: AppConstants.textSecondary,
-            ),
+            style: TextStyle(fontSize: 16, color: AppConstants.textSecondary),
           ),
         ],
       ),
@@ -197,11 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red.shade400,
-            ),
+            Icon(Icons.error_outline, size: 64, color: Colors.red.shade400),
             const SizedBox(height: 16),
             Text(
               'Failed to Load Profile',
@@ -287,7 +266,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: AppConstants.primaryColor.withOpacity(0.2),
+                                color: AppConstants.primaryColor.withOpacity(
+                                  0.2,
+                                ),
                                 blurRadius: 30,
                                 offset: const Offset(0, 15),
                               ),
@@ -316,13 +297,22 @@ class _ProfileScreenState extends State<ProfileScreen>
                               backgroundColor: Colors.white,
                               child: CircleAvatar(
                                 radius: 58,
-                                backgroundColor: AppConstants.primaryColor.withOpacity(0.1),
-                                backgroundImage: _userData?['profileImage'] != null
-                                    ? NetworkImage(_userData!['profileImage'])
-                                    : null,
-                                child: _userData?['profileImage'] == null
-                                    ? const Image(image: AssetImage('assets/logo-2.png'))
-                                    : null,
+                                backgroundColor: AppConstants.primaryColor
+                                    .withOpacity(0.1),
+                                backgroundImage:
+                                    _userData?['profileImage'] != null
+                                        ? NetworkImage(
+                                          _userData!['profileImage'],
+                                        )
+                                        : null,
+                                child:
+                                    _userData?['profileImage'] == null
+                                        ? const Image(
+                                          image: AssetImage(
+                                            'assets/logo-2.png',
+                                          ),
+                                        )
+                                        : null,
                               ),
                             ),
                           ),
@@ -345,9 +335,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                             child: Icon(
                               Icons.verified,
-                              color: (_userData?['status'] == "active")
-                                  ? Colors.green.shade500
-                                  : Colors.grey.shade400,
+                              color:
+                                  (_userData?['status'] == "active")
+                                      ? Colors.green.shade500
+                                      : Colors.grey.shade400,
                               size: 20,
                             ),
                           ),
@@ -495,11 +486,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 color: AppConstants.primaryColor.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(
-                icon,
-                color: AppConstants.primaryColor,
-                size: 18,
-              ),
+              child: Icon(icon, color: AppConstants.primaryColor, size: 18),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -516,10 +503,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
         if (!isLast) ...[
           const SizedBox(height: 20),
-          Divider(
-            height: 1,
-            color: Colors.grey.shade200,
-          ),
+          Divider(height: 1, color: Colors.grey.shade200),
         ],
       ],
     );
@@ -565,7 +549,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // Fixed: Proper navigation handling with async operation
+  // Fixed navigation handling
   Future<void> _navigateToEditProfile() async {
     if (userid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -578,17 +562,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
 
     try {
-      // Show loading indicator while fetching user data
+      // Show loading indicator
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => const Center(
-          child: CircularProgressIndicator(),
-        ),
+        builder: (context) => const Center(child: CircularProgressIndicator()),
       );
 
-      // Fetch user data for editing
-      UserModel userModel = await _getUserDataForEdit();
+      // Fetch DriverData object for editing
+      DriverData driverData = await _firebaseService.GetDriverDataById(userid!);
 
       // Close loading dialog
       if (mounted) {
@@ -600,9 +582,15 @@ class _ProfileScreenState extends State<ProfileScreen>
         final result = await Navigator.push(
           context,
           PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) =>
-                EditProfileScreen(user: userModel),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            pageBuilder:
+                (context, animation, secondaryAnimation) =>
+                    EditProfileScreen(user: driverData),
+            transitionsBuilder: (
+              context,
+              animation,
+              secondaryAnimation,
+              child,
+            ) {
               return SlideTransition(
                 position: Tween<Offset>(
                   begin: const Offset(1.0, 0.0),
@@ -657,7 +645,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (iconColor ?? AppConstants.primaryColor).withOpacity(0.1),
+                  color: (iconColor ?? AppConstants.primaryColor).withOpacity(
+                    0.1,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
@@ -706,10 +696,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildDivider() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Divider(
-        height: 1,
-        color: Colors.grey.shade200,
-      ),
+      child: Divider(height: 1, color: Colors.grey.shade200),
     );
   }
 
@@ -740,10 +727,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               const SizedBox(height: 16),
               const Text(
                 'Logout',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -782,12 +766,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                   child: ElevatedButton(
                     onPressed: () async {
                       await FirebaseAuth.instance.signOut();
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LoginPage(),
-                        ),
-                      );
+                      if (mounted) {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginPage(),
+                          ),
+                        );
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red.shade500,
@@ -800,9 +786,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                     child: const Text(
                       'Logout',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),

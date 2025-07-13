@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:goviya_driver/util/stateManager.dart';
 import '../models/pickup_item_model.dart';
-import '../services/data_service.dart';
-import '../util/constants.dart';
-import '../widgets/custom_app_bar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PickupDetailScreen extends StatefulWidget {
   final PickupItem item;
@@ -20,11 +19,15 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
   late AnimationController _statusAnimationController;
   late Animation<double> _statusAnimation;
   bool _isUpdatingStatus = false;
-
+  bool _isValidatingReference = false;
+  final StateManager _stateManager = StateManager();
   @override
   void initState() {
     super.initState();
     _item = widget.item;
+    print("Items: ${_item.status}");
+    print("Allocation ID: ${_item.allocationId}");
+    print("Notification ID: ${_item.notificationId}");
     _statusAnimationController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -41,7 +44,25 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
     super.dispose();
   }
 
-  Future<void> _updateStatus(PickupStatus status) async {
+  // Status Management Methods
+  Future<void> _handleStatusUpdate(PickupStatus newStatus) async {
+    switch (newStatus) {
+      case PickupStatus.ontheway:
+        await _startPickup();
+        break;
+      case PickupStatus.completed:
+        await _markAsCompleted();
+        break;
+      case PickupStatus.pendingPickup:
+        break;
+      case PickupStatus.picked:
+        break;
+      case PickupStatus.error:
+        break;
+    }
+  }
+
+  Future<void> _startPickup() async {
     if (_isUpdatingStatus) return;
 
     setState(() {
@@ -49,152 +70,341 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
     });
 
     try {
-      DataService.updatePickupStatus(_item.id, status);
-
+      // Update status in Firestore
+      //await _updatePickupStatus(PickupStatus.Ontheway);
+      await _stateManager.updateToOnTheWayDriverAllocation(
+        _item.notificationId,
+      );
+      await _stateManager.updateToOnTheWayHarvestNotification(
+        _item.notificationId,
+      );
       setState(() {
-        _item = _item.copyWith(status: status);
+        _item = _item.copyWith(allocationStatus: 'On the Way');
         _isUpdatingStatus = false;
       });
 
-      _statusAnimationController.forward().then((_) {
-        _statusAnimationController.reverse();
-      });
+      _showSuccessMessage('Pickup started successfully');
+    } catch (e) {
+      _handleStatusUpdateError(e);
+    }
+  }
 
-      HapticFeedback.lightImpact();
+  Future<void> _handlePickHarvest() async {
+    final referenceNumber = await _showReferenceNumberDialog();
+    if (referenceNumber != null && referenceNumber.isNotEmpty) {
+      await _validateReferenceNumber(referenceNumber);
+    }
+  }
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(
-                  _getStatusIcon(status),
-                  color: Colors.white,
-                  size: 20,
+  Future<String?> _showReferenceNumberDialog() async {
+    final TextEditingController controller = TextEditingController();
+
+    return showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text(
+                'Enter Reference Number',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Please enter the reference number to proceed with harvest pickup.',
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: controller,
+                    decoration: InputDecoration(
+                      labelText: 'Reference Number',
+                      hintText: 'Enter reference number',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      prefixIcon: const Icon(Icons.numbers),
+                    ),
+                    keyboardType: TextInputType.text,
+                    textCapitalization: TextCapitalization.characters,
+                    onChanged: (value) {
+                      setState(() {}); // Refresh to update button state
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(null),
+                  child: const Text('Cancel'),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  'Status updated to ${_getStatusText(status).toLowerCase()}',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ElevatedButton(
+                  onPressed:
+                      controller.text.trim().isEmpty
+                          ? null
+                          : () =>
+                              Navigator.of(context).pop(controller.text.trim()),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue.shade600,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Submit'),
                 ),
               ],
-            ),
-            backgroundColor: _getStatusColor(status),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.all(16),
-          ),
+            );
+          },
         );
+      },
+    );
+  }
+
+  Future<void> _validateReferenceNumber(String referenceNumber) async {
+    setState(() {
+      _isValidatingReference = true;
+    });
+
+    try {
+      // Validate reference number
+      bool isValid = await _validateReference(referenceNumber);
+
+      if (isValid) {
+        // Update status to show "Mark as Completed" button
+        setState(() {
+          _item = _item.copyWith(allocationStatus: 'On the Way');
+          _isValidatingReference = false;
+        });
+
+        _showSuccessMessage('Reference number validated successfully');
+        _markAsCompleted();
+      } else {
+        setState(() {
+          _isValidatingReference = false;
+        });
+        _showErrorMessage('Invalid reference number. Please try again.');
       }
     } catch (e) {
       setState(() {
+        _isValidatingReference = false;
+      });
+      _showErrorMessage(
+        'Failed to validate reference number. Please try again.',
+      );
+    }
+  }
+
+  Future<void> _markAsCompleted() async {
+    if (_isUpdatingStatus) return;
+
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
+    try {
+      // Update status in Firestore
+      //await _completePickup();
+      await _stateManager.updateToPickupDriverAllocation(_item.notificationId);
+      await _stateManager.updateToPickupHarvestNotification(
+        _item.notificationId,
+      );
+      setState(() {
+        _item = _item.copyWith(allocationStatus: 'completed');
         _isUpdatingStatus = false;
       });
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.error_outline, color: Colors.white, size: 20),
-                SizedBox(width: 12),
-                Text('Failed to update status. Please try again.'),
-              ],
-            ),
-            backgroundColor: Colors.red.shade400,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.all(16),
+      _showSuccessMessage('Pickup marked as completed');
+    } catch (e) {
+      _handleStatusUpdateError(e);
+    }
+  }
+
+  Future<bool> _validateReference(String referenceNumber) async {
+    // Simulate API call for validation
+    await Future.delayed(const Duration(seconds: 2));
+    return referenceNumber == _item.referenceNumber;
+  }
+
+  // Future<void> _completePickup() async {
+  //   await _db.collection('driver_allocation').doc(_item.allocationId).update({
+  //     'status': 'completed',
+  //   });
+  // }
+
+  // UI Helper Methods
+  void _handleStatusUpdateError(dynamic error) {
+    setState(() {
+      _isUpdatingStatus = false;
+    });
+    _showErrorMessage('Failed to update status. Please try again.');
+  }
+
+  void _showSuccessMessage(String message) {
+    _statusAnimationController.forward().then((_) {
+      _statusAnimationController.reverse();
+    });
+
+    HapticFeedback.lightImpact();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.white, size: 20),
+              const SizedBox(width: 12),
+              Text(
+                message,
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+            ],
           ),
-        );
-      }
+          backgroundColor: Colors.green.shade600,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+    }
+  }
+
+  void _showErrorMessage(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.red.shade400,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+    }
+  }
+
+  // Button Configuration
+  Map<String, dynamic> _getButtonConfig() {
+    switch (_item.status) {
+      case PickupStatus.pendingPickup:
+        return {
+          'text': 'Start Pickup',
+          'color': Colors.blue.shade600,
+          'onPressed': () => _handleStatusUpdate(PickupStatus.ontheway),
+        };
+      case PickupStatus.ontheway:
+        return {
+          'text': 'Pick Harvest',
+          'color': Colors.orange.shade600,
+          'onPressed': _handlePickHarvest,
+        };
+      case PickupStatus.picked:
+        return {
+          'text': 'Pickup Completed',
+          'color': Colors.green.shade600,
+          'onPressed': null,
+        };
+      case PickupStatus.error:
+        return {
+          'text': 'Error',
+          'color': Colors.red.shade600,
+          'onPressed': null,
+        };
+      default:
+        return {
+          'text': 'Unknown',
+          'color': Colors.grey.shade600,
+          'onPressed': null,
+        };
     }
   }
 
   Color _getStatusColor(PickupStatus status) {
     switch (status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return Colors.amber.shade600;
-      case PickupStatus.inProgress:
-        return Colors.blue.shade600;
+      case PickupStatus.ontheway:
+        return Colors.purple.shade600;
+      case PickupStatus.picked:
+        return Colors.yellow.shade600;
       case PickupStatus.completed:
         return Colors.green.shade600;
-      case PickupStatus.failed:
+      case PickupStatus.error:
         return Colors.red.shade600;
     }
   }
 
   IconData _getStatusIcon(PickupStatus status) {
     switch (status) {
-      case PickupStatus.pending:
+      case PickupStatus.pendingPickup:
         return Icons.schedule;
-      case PickupStatus.inProgress:
+      case PickupStatus.ontheway:
         return Icons.local_shipping;
       case PickupStatus.completed:
         return Icons.check_circle;
-      case PickupStatus.failed:
+      case PickupStatus.error:
         return Icons.error;
+      case PickupStatus.picked:
+        return Icons.local_shipping;
     }
   }
 
   String _getStatusText(PickupStatus status) {
     switch (status) {
-      case PickupStatus.pending:
-        return 'Pending';
-      case PickupStatus.inProgress:
-        return 'In Progress';
+      case PickupStatus.pendingPickup:
+        return 'Pending Pickup';
+      case PickupStatus.ontheway:
+        return 'On the Way';
       case PickupStatus.completed:
         return 'Completed';
-      case PickupStatus.failed:
-        return 'Failed';
+      case PickupStatus.picked:
+        return 'picked';
+      case PickupStatus.error:
+        return 'Error';
     }
-  }
-
-  String _formatDateTime(DateTime dateTime) {
-    final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-
-    final day = dateTime.day;
-    final month = months[dateTime.month - 1];
-    final year = dateTime.year;
-    final hour = dateTime.hour;
-    final minute = dateTime.minute.toString().padLeft(2, '0');
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final displayHour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
-
-    return '$day $month $year at $displayHour:$minute $period';
   }
 
   double _getProgressValue() {
     switch (_item.status) {
-      case PickupStatus.pending:
-        return 0.25;
-      case PickupStatus.inProgress:
-        return 0.75;
+      case PickupStatus.pendingPickup:
+        return 0.2;
+      case PickupStatus.ontheway:
+        return 0.4;
+      case PickupStatus.picked:
+        return 0.6;
       case PickupStatus.completed:
         return 1.0;
-      case PickupStatus.failed:
+      case PickupStatus.error:
         return 0.0;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final buttonConfig = _getButtonConfig();
+
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         title: const Text(
           'Pickup Details',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
         ),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
@@ -202,16 +412,8 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).pop(true),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {
-              // Show more options
-            },
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -234,7 +436,9 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                               child: Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: _getStatusColor(_item.status).withOpacity(0.1),
+                                  color: _getStatusColor(
+                                    _item.status,
+                                  ).withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Icon(
@@ -257,14 +461,6 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                                   fontSize: 18,
                                   fontWeight: FontWeight.w600,
                                   color: _getStatusColor(_item.status),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'ID: ${_item.id}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey.shade600,
                                 ),
                               ),
                             ],
@@ -311,14 +507,38 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                             color: Colors.black87,
                           ),
                         ),
-                        if (_item.description.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        if (_item.notes.isNotEmpty) ...[
                           const SizedBox(height: 12),
-                          Text(
-                            _item.description,
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey.shade700,
-                              height: 1.4,
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.amber.shade200,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.note_alt_outlined,
+                                  size: 18,
+                                  color: Colors.amber.shade700,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _item.notes,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.amber.shade700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -328,14 +548,59 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
 
                   const SizedBox(height: 16),
 
-                  // Location & Contact Card
+                  // Farmer Information Card
+                  _buildCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _SectionHeader(
+                          icon: Icons.person,
+                          title: 'Farmer Information',
+                        ),
+                        const SizedBox(height: 20),
+                        _buildDetailRow(
+                          icon: Icons.person_outline,
+                          label: 'Farmer Name',
+                          value: _item.farmerName,
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.phone_outlined,
+                          label: 'Contact Number',
+                          value: _item.farmerContactNumber,
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.email_outlined,
+                          label: 'Email',
+                          value: _item.farmerEmail,
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.location_city_outlined,
+                          label: 'District',
+                          value: _item.farmerDistrict,
+                          showDivider: true,
+                        ),
+                        _buildDetailRow(
+                          icon: Icons.map_outlined,
+                          label: 'Province',
+                          value: _item.farmerProvince,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Pickup Location Card
                   _buildCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const _SectionHeader(
                           icon: Icons.location_on,
-                          title: 'Location & Contact',
+                          title: 'Pickup Location',
                         ),
                         const SizedBox(height: 20),
                         _buildDetailRow(
@@ -344,53 +609,41 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                           value: _item.address,
                           showDivider: true,
                         ),
-                        _buildDetailRow(
-                          icon: Icons.person_outline,
-                          label: 'Contact Person',
-                          value: _item.contactPerson,
-                          showDivider: true,
-                        ),
-                        _buildDetailRow(
-                          icon: Icons.phone_outlined,
-                          label: 'Phone Number',
-                          value: _item.contactPhone,
-                          isClickable: true,
-                          onTap: () {
-                            // Handle phone call
-                            HapticFeedback.lightImpact();
-                          },
-                          showDivider: true,
-                        ),
-                        _buildDetailRow(
-                          icon: Icons.schedule,
-                          label: 'Scheduled Time',
-                          value: _formatDateTime(_item.scheduledTime),
-                        ),
                       ],
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // Items Card
-                  if (_item.items.isNotEmpty)
+                  // Products Card
+                  if (_item.products.isNotEmpty)
                     _buildCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _SectionHeader(
                             icon: Icons.inventory_2_outlined,
-                            title: 'Items to Pickup',
-                            subtitle: '${_item.items.length} items',
+                            title: 'Products to Pickup',
+                            subtitle: '${_item.products.length} items',
                           ),
                           const SizedBox(height: 20),
-                          ..._item.items.asMap().entries.map(
-                                (entry) {
-                              final index = entry.key;
-                              final item = entry.value;
-                              return Padding(
-                                padding: EdgeInsets.only(
-                                  bottom: index < _item.items.length - 1 ? 16 : 0,
+                          ..._item.products.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final product = entry.value;
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                bottom:
+                                    index < _item.products.length - 1 ? 16 : 0,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.grey.shade200,
+                                    width: 1,
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
@@ -398,12 +651,8 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                                       width: 24,
                                       height: 24,
                                       decoration: BoxDecoration(
-                                        color: Colors.grey.shade100,
+                                        color: Colors.blue.shade100,
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: Colors.grey.shade300,
-                                          width: 1.5,
-                                        ),
                                       ),
                                       child: Center(
                                         child: Text(
@@ -411,25 +660,85 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade600,
+                                            color: Colors.blue.shade600,
                                           ),
                                         ),
                                       ),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
-                                      child: Text(
-                                        item,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          color: Colors.black87,
-                                        ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            product.productName,
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'Quantity: ${product.amount}',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: Colors.grey.shade600,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
                                 ),
-                              );
-                            },
+                              ),
+                            );
+                          }),
+
+                          // Total Price Section
+                          const SizedBox(height: 20),
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.green.shade200,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.account_balance_wallet_outlined,
+                                      color: Colors.green.shade600,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Total Value',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.green.shade700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  'Rs. ${_item.totalPrice.toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -444,17 +753,12 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                       width: double.infinity,
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: _isUpdatingStatus
-                            ? null
-                            : (_item.status == PickupStatus.pending
-                            ? () => _updateStatus(PickupStatus.inProgress)
-                            : (_item.status == PickupStatus.inProgress
-                            ? () => _updateStatus(PickupStatus.completed)
-                            : null)),
+                        onPressed:
+                            (_isUpdatingStatus || _isValidatingReference)
+                                ? null
+                                : buttonConfig['onPressed'],
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _item.status == PickupStatus.pending
-                              ? Colors.blue.shade600
-                              : Colors.green.shade600,
+                          backgroundColor: buttonConfig['color'],
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shadowColor: Colors.transparent,
@@ -462,24 +766,25 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: _isUpdatingStatus
-                            ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                            : Text(
-                          _item.status == PickupStatus.pending
-                              ? 'Start Pickup'
-                              : 'Mark as Completed',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        child:
+                            (_isUpdatingStatus || _isValidatingReference)
+                                ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                                : Text(
+                                  buttonConfig['text'],
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                       ),
                     ),
 
@@ -492,46 +797,67 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
                           child: SizedBox(
                             height: 48,
                             child: OutlinedButton.icon(
-                              onPressed: () {
+                              onPressed: () async {
                                 HapticFeedback.lightImpact();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Row(
-                                      children: [
-                                        Icon(Icons.navigation, color: Colors.white, size: 20),
-                                        SizedBox(width: 12),
-                                        Text('Opening navigation...'),
+
+                                // Show confirmation dialog
+                                bool? shouldCall = await showDialog<bool>(
+                                  context: context,
+                                  builder: (BuildContext context) {
+                                    return AlertDialog(
+                                      title: const Text('Make Phone Call'),
+                                      content: const Text(
+                                        'Do you want to make a phone call?',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed:
+                                              () => Navigator.of(
+                                                context,
+                                              ).pop(false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        TextButton(
+                                          onPressed:
+                                              () => Navigator.of(
+                                                context,
+                                              ).pop(true),
+                                          child: const Text('Call'),
+                                        ),
                                       ],
-                                    ),
-                                    backgroundColor: Colors.blue.shade600,
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    margin: const EdgeInsets.all(16),
-                                  ),
+                                    );
+                                  },
                                 );
-                              },
-                              icon: const Icon(Icons.navigation, size: 18),
-                              label: const Text('Navigate'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.blue.shade600,
-                                side: BorderSide(color: Colors.blue.shade600),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                HapticFeedback.lightImpact();
-                                // Handle call action
+
+                                if (shouldCall == true) {
+                                  final String phoneNumber =
+                                      _item.farmerContactNumber;
+
+                                  if (phoneNumber.isNotEmpty) {
+                                    final Uri phoneUri = Uri(
+                                      scheme: 'tel',
+                                      path: phoneNumber,
+                                    );
+
+                                    try {
+                                      if (await canLaunchUrl(phoneUri)) {
+                                        await launchUrl(phoneUri);
+                                      } else {
+                                        _showErrorMessage(
+                                          'Unable to make phone call',
+                                        );
+                                      }
+                                    } catch (e) {
+                                      _showErrorMessage(
+                                        'Error making phone call: $e',
+                                      );
+                                    }
+                                  } else {
+                                    _showErrorMessage(
+                                      'Phone number not available',
+                                    );
+                                  }
+                                }
                               },
                               icon: const Icon(Icons.phone, size: 18),
                               label: const Text('Call'),
@@ -595,11 +921,7 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
             color: Colors.grey.shade50,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: Colors.grey.shade600,
-          ),
+          child: Icon(icon, size: 20, color: Colors.grey.shade600),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -627,35 +949,28 @@ class _PickupDetailScreenState extends State<PickupDetailScreen>
           ),
         ),
         if (isClickable)
-          Icon(
-            Icons.arrow_forward_ios,
-            size: 16,
-            color: Colors.grey.shade400,
-          ),
+          Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey.shade400),
       ],
     );
 
-    Widget result = isClickable
-        ? InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: content,
-      ),
-    )
-        : content;
+    Widget result =
+        isClickable
+            ? InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: content,
+              ),
+            )
+            : content;
 
     return Column(
       children: [
         result,
         if (showDivider) ...[
           const SizedBox(height: 20),
-          Divider(
-            color: Colors.grey.shade200,
-            thickness: 1,
-            height: 1,
-          ),
+          Divider(color: Colors.grey.shade200, thickness: 1, height: 1),
           const SizedBox(height: 20),
         ],
       ],
@@ -684,11 +999,7 @@ class _SectionHeader extends StatelessWidget {
             color: Colors.blue.shade50,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(
-            icon,
-            size: 22,
-            color: Colors.blue.shade600,
-          ),
+          child: Icon(icon, size: 22, color: Colors.blue.shade600),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -707,10 +1018,7 @@ class _SectionHeader extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle!,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                 ),
               ],
             ],

@@ -44,9 +44,13 @@ class _NotificationScreenState extends State<NotificationScreen>
           _buildFilterChips(),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: widget._notificationService.getNotificationsForDriver(widget.driverId),
+              stream: widget._notificationService.getNotificationsForDriver(
+                widget.driverId,
+              ),
               builder: (context, snapshot) {
+                // Add more specific error handling
                 if (snapshot.hasError) {
+                  print('StreamBuilder error: ${snapshot.error}');
                   return _buildErrorState(snapshot.error);
                 }
 
@@ -54,17 +58,36 @@ class _NotificationScreenState extends State<NotificationScreen>
                   return _buildLoadingState();
                 }
 
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                // Check if snapshot has data and is not null
+                if (!snapshot.hasData) {
                   return _buildEmptyState();
                 }
 
                 final notifications = snapshot.data!.docs;
-                final filteredNotifications = _showUnreadOnly
-                    ? notifications.where((doc) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  return !(data['isRead'] ?? false);
-                }).toList()
-                    : notifications;
+
+                if (notifications.isEmpty) {
+                  return _buildEmptyState();
+                }
+
+                List<QueryDocumentSnapshot> filteredNotifications;
+                try {
+                  filteredNotifications =
+                      _showUnreadOnly
+                          ? notifications.where((doc) {
+                            try {
+                              final data = doc.data() as Map<String, dynamic>?;
+                              if (data == null) return false;
+                              return !(data['isRead'] ?? false);
+                            } catch (e) {
+                              print('Error filtering notification: $e');
+                              return false;
+                            }
+                          }).toList()
+                          : notifications;
+                } catch (e) {
+                  print('Error filtering notifications: $e');
+                  return _buildErrorState(e);
+                }
 
                 if (filteredNotifications.isEmpty && _showUnreadOnly) {
                   return _buildNoUnreadState();
@@ -76,7 +99,6 @@ class _NotificationScreenState extends State<NotificationScreen>
           ),
         ],
       ),
-      // floatingActionButton: _buildMarkAllReadFAB(),
     );
   }
 
@@ -84,10 +106,7 @@ class _NotificationScreenState extends State<NotificationScreen>
     return AppBar(
       title: const Text(
         'Notifications',
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 22,
-        ),
+        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 22),
       ),
       backgroundColor: Colors.white,
       foregroundColor: Colors.black87,
@@ -122,9 +141,11 @@ class _NotificationScreenState extends State<NotificationScreen>
             ),
             selected: !_showUnreadOnly,
             onSelected: (selected) {
-              setState(() {
-                _showUnreadOnly = false;
-              });
+              if (mounted) {
+                setState(() {
+                  _showUnreadOnly = false;
+                });
+              }
             },
             selectedColor: Colors.green[600],
             backgroundColor: Colors.grey[200],
@@ -141,9 +162,11 @@ class _NotificationScreenState extends State<NotificationScreen>
             ),
             selected: _showUnreadOnly,
             onSelected: (selected) {
-              setState(() {
-                _showUnreadOnly = selected;
-              });
+              if (mounted) {
+                setState(() {
+                  _showUnreadOnly = selected;
+                });
+              }
             },
             selectedColor: Colors.blue[600],
             backgroundColor: Colors.grey[200],
@@ -157,26 +180,51 @@ class _NotificationScreenState extends State<NotificationScreen>
   Widget _buildNotificationsList(List<QueryDocumentSnapshot> notifications) {
     return RefreshIndicator(
       onRefresh: () async {
-        setState(() {});
+        // Better refresh implementation
+        if (mounted) {
+          setState(() {});
+        }
       },
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: notifications.length,
         itemBuilder: (context, index) {
           final notification = notifications[index];
-          final data = notification.data() as Map<String, dynamic>;
-          return _buildNotificationCard(notification, data);
+          try {
+            final data = notification.data() as Map<String, dynamic>?;
+            if (data == null) {
+              return const SizedBox.shrink(); // Skip null data
+            }
+            return _buildNotificationCard(notification, data);
+          } catch (e) {
+            print('Error building notification card: $e');
+            return const SizedBox.shrink(); // Skip problematic items
+          }
         },
       ),
     );
   }
 
-  Widget _buildNotificationCard(QueryDocumentSnapshot notification, Map<String, dynamic> data) {
+  Widget _buildNotificationCard(
+    QueryDocumentSnapshot notification,
+    Map<String, dynamic> data,
+  ) {
     final isRead = data['isRead'] ?? false;
-    final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
     final title = data['title'] ?? 'No Title';
     final body = data['body'] ?? 'No Body';
     final type = data['type'] ?? 'general';
+
+    // Safe timestamp handling
+    DateTime? timestamp;
+    try {
+      final timestampData = data['timestamp'];
+      if (timestampData is Timestamp) {
+        timestamp = timestampData.toDate();
+      }
+    } catch (e) {
+      print('Error parsing timestamp: $e');
+      timestamp = null;
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -190,10 +238,8 @@ class _NotificationScreenState extends State<NotificationScreen>
             offset: const Offset(0, 2),
           ),
         ],
-        border: isRead ? null : Border.all(
-          color: Colors.blue.shade200,
-          width: 1,
-        ),
+        border:
+            isRead ? null : Border.all(color: Colors.blue.shade200, width: 1),
       ),
       child: Material(
         color: Colors.transparent,
@@ -219,7 +265,8 @@ class _NotificationScreenState extends State<NotificationScreen>
                               title,
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
+                                fontWeight:
+                                    isRead ? FontWeight.w500 : FontWeight.w600,
                                 color: Colors.grey[800],
                               ),
                               maxLines: 2,
@@ -314,10 +361,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           SizedBox(height: 16),
           Text(
             'Loading notifications...',
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 16,
-            ),
+            style: TextStyle(color: Colors.grey, fontSize: 16),
           ),
         ],
       ),
@@ -353,10 +397,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           const SizedBox(height: 8),
           Text(
             'You\'ll receive notifications about your farm here',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[500],
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.grey[500]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -393,10 +434,7 @@ class _NotificationScreenState extends State<NotificationScreen>
           const SizedBox(height: 8),
           Text(
             'No unread notifications',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[500],
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.grey[500]),
           ),
         ],
       ),
@@ -405,8 +443,18 @@ class _NotificationScreenState extends State<NotificationScreen>
 
   Widget _buildErrorState(Object? error) {
     String errorMessage = 'Error loading notifications';
-    if (error.toString().contains('FAILED_PRECONDITION')) {
-      errorMessage = 'Unable to load notifications due to a database issue. Please try again later.';
+
+    if (error != null) {
+      final errorString = error.toString();
+      if (errorString.contains('FAILED_PRECONDITION')) {
+        errorMessage = 'Database connection issue. Please try again later.';
+      } else if (errorString.contains('PERMISSION_DENIED')) {
+        errorMessage = 'Permission denied. Please check your access rights.';
+      } else if (errorString.contains('UNAVAILABLE')) {
+        errorMessage = 'Service temporarily unavailable. Please try again.';
+      } else if (errorString.contains('network')) {
+        errorMessage = 'Network connection issue. Please check your internet.';
+      }
     }
 
     return Center(
@@ -439,23 +487,25 @@ class _NotificationScreenState extends State<NotificationScreen>
             const SizedBox(height: 8),
             Text(
               errorMessage,
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey[500],
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey[500]),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
-                setState(() {});
+                if (mounted) {
+                  setState(() {});
+                }
               },
               icon: const Icon(Icons.refresh),
               label: const Text('Try Again'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -467,10 +517,10 @@ class _NotificationScreenState extends State<NotificationScreen>
     );
   }
 
-  // Removed _buildMarkAllReadFAB() method to avoid StreamBuilder conflicts
-  // You can add a simple FAB or implement mark all read functionality differently
-
-  Future<void> _handleNotificationTap(String notificationId, bool isRead) async {
+  Future<void> _handleNotificationTap(
+    String notificationId,
+    bool isRead,
+  ) async {
     if (!isRead) {
       await _markAsRead(notificationId);
     }
@@ -481,6 +531,7 @@ class _NotificationScreenState extends State<NotificationScreen>
     try {
       await widget._notificationService.markNotificationAsRead(notificationId);
     } catch (e) {
+      print('Error marking notification as read: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -495,44 +546,25 @@ class _NotificationScreenState extends State<NotificationScreen>
     }
   }
 
-  Future<void> _markAllAsRead() async {
-    try {
-      // You'll need to implement this method in your FireNotificationService
-      // await widget._notificationService.markAllNotificationsAsRead(widget.farmerId);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All notifications marked as read'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.green,
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error marking all notifications as read: $e'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
-  }
-
   String _formatTimestamp(DateTime timestamp) {
-    final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    try {
+      final now = DateTime.now();
+      final difference = now.difference(timestamp);
 
-    if (difference.inMinutes < 1) {
-      return 'Just now';
-    } else if (difference.inMinutes < 60) {
-      return '${difference.inMinutes}m ago';
-    } else if (difference.inHours < 24) {
-      return '${difference.inHours}h ago';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays}d ago';
-    } else {
-      return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
+      if (difference.inMinutes < 1) {
+        return 'Just now';
+      } else if (difference.inMinutes < 60) {
+        return '${difference.inMinutes}m ago';
+      } else if (difference.inHours < 24) {
+        return '${difference.inHours}h ago';
+      } else if (difference.inDays < 7) {
+        return '${difference.inDays}d ago';
+      } else {
+        return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
+      }
+    } catch (e) {
+      print('Error formatting timestamp: $e');
+      return 'Unknown';
     }
   }
 }

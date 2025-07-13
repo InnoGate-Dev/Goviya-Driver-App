@@ -5,7 +5,7 @@ import 'package:goviya_driver/util/constants.dart';
 import '../firebase/firebaseUserData.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  final UserModel user;
+  final DriverData user;
 
   const EditProfileScreen({Key? key, required this.user}) : super(key: key);
 
@@ -59,7 +59,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (_nameController.text != widget.user.name ||
           _phoneController.text != widget.user.phone) {
         await _userService.updateUserDetails(
-          widget.user.id,
+          widget.user.uid,
           name: _nameController.text.trim(),
           phone: _phoneController.text.trim(),
         );
