@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:goviya_driver/firebase/firebaseUserData.dart';
+import 'package:goviya_driver/services/notificationService.dart';
 //import 'package:goviya_driver/models/user_model.dart';
 import 'package:goviya_driver/util/userData.dart';
 
@@ -140,6 +141,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (context) => const DashboardScreen()),
+          );
+          NotificationService.showLocalNotification(
+            title: 'Hello, Welcome back!',
+            body: 'Goviya Logistics Modern solution to help farmers!',
           );
         }
       } else {

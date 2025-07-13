@@ -68,7 +68,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       final pickups = await GetAllocatedPickupsAsObjects(userdata['id']);
 
       setState(() {
-        userId = id;
+        userId = userdata['id'];
         userName = userdata['name'] ?? 'Driver';
         pickupItems = pickups;
         isLoading = false;
