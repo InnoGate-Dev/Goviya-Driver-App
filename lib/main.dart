@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:goviya_driver/screens/login.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:goviya_driver/services/notificationService.dart';
 import 'firebase_options.dart';
 
 // 🔄 Background message handler (must be top-level and annotated)
@@ -14,13 +15,11 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // 📥 Register background message handler
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
+  await NotificationService.initialize();
   runApp(const LogisticsApp());
 }
 
@@ -62,6 +61,8 @@ class _SplashScreenState extends State<SplashScreen> {
     _requestNotificationPermission();
     _handleNotificationListeners();
     _navigateToDashboard();
+
+    // await NotificationService.initialize();
   }
 
   // 🛑 Request notification permission (iOS + Android 13+)
@@ -85,16 +86,17 @@ class _SplashScreenState extends State<SplashScreen> {
 
         showDialog(
           context: context,
-          builder: (_) => AlertDialog(
-            title: Text(title),
-            content: Text(body),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
+          builder:
+              (_) => AlertDialog(
+                title: Text(title),
+                content: Text(body),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('OK'),
+                  ),
+                ],
               ),
-            ],
-          ),
         );
       }
     });
@@ -109,7 +111,9 @@ class _SplashScreenState extends State<SplashScreen> {
 
     // When app is in background and user taps on notification
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      print("📬 App opened from background by notification: ${message.messageId}");
+      print(
+        "📬 App opened from background by notification: ${message.messageId}",
+      );
       // Optionally: Navigate to a screen
     });
   }
@@ -118,9 +122,9 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _navigateToDashboard() async {
     await Future.delayed(const Duration(seconds: 3));
     if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginPage()));
     }
   }
 
@@ -129,11 +133,7 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: Image.asset(
-          'assets/logo.png',
-          width: 200,
-          height: 200,
-        ),
+        child: Image.asset('assets/logo.png', width: 200, height: 200),
       ),
     );
   }
