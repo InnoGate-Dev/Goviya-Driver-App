@@ -211,7 +211,7 @@ class NotificationService {
       userid!,
     );
     await _fireNotificationService.addNotification({
-      'farmer_id': userdata['id'],
+      'driver_id': userdata['id'],
       'title': title,
       'body': body,
     });
