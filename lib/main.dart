@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:goviya_driver/screens/dashboard_screen.dart';
 import 'package:goviya_driver/screens/login.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -121,12 +123,24 @@ class _SplashScreenState extends State<SplashScreen> {
   // ⏳ Splash delay before navigating to login
   Future<void> _navigateToDashboard() async {
     await Future.delayed(const Duration(seconds: 3));
+
+    User? user = FirebaseAuth.instance.currentUser;
+
     if (mounted) {
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginPage()));
+      if (user != null) {
+        // ✅ User is signed in
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => DashboardScreen()), // replace with your actual home/dashboard
+        );
+      } else {
+        // ❌ User not signed in
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const LoginPage()),
+        );
+      }
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
