@@ -179,6 +179,31 @@ class FirestoreUserService {
     }
   }
 
+  Future<void> saveFCMToken(String driverId, String FMCtoken) async {
+    try {
+      print("Call function to save FCM Token");
+      final querySnapshot = await _db
+          .collection("driver_data")
+          .where("uid", isEqualTo: driverId)
+          .get();
+
+      if (querySnapshot.docs.isEmpty) {
+        throw Exception("User data not found");
+      }
+      print("FCM token : ${FMCtoken}");
+      final docId = querySnapshot.docs.first.id;
+      final updateData = <String, dynamic>{
+         'FCM_token' : FMCtoken
+      };
+
+      await _db.collection("driver_data").doc(docId).update(updateData);
+
+      print("FCM token saved successfully");
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   // Get current user ID
   String? getCurrentUserId() {
     return _auth.currentUser?.uid;

@@ -16,7 +16,7 @@ class PickupListScreen extends StatefulWidget {
 
 class _PickupListScreenState extends State<PickupListScreen> {
   String _selectedFilter = 'All';
-  final List<String> _filters = ['All', 'Pending', 'On the way', 'Completed'];
+  final List<String> _filters = ['All'];
   final _firebaseService = FirestoreUserService();
   bool _loading = true;
   List<PickupItem> _allItems = [];
@@ -73,7 +73,7 @@ class _PickupListScreenState extends State<PickupListScreen> {
       case 'On the Way':
         filterStatus = PickupStatus.ontheway;
         break;
-      case 'Completed':
+      case 'complete':
         filterStatus = PickupStatus.picked;
         break;
       case 'Error':

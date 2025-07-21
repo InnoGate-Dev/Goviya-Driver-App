@@ -256,7 +256,7 @@ class PickupItem {
         return PickupStatus.pendingPickup;
       case 'on the way':
         return PickupStatus.ontheway;
-      case 'completed':
+      case 'complete':
         return PickupStatus.completed;
       case 'picked':
         return PickupStatus.picked;

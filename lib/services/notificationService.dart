@@ -15,6 +15,7 @@ class NotificationService {
   // Changed to static
   static final FireNotificationService _fireNotificationService =
       FireNotificationService();
+  static final _userService = FirestoreUserService();
   static String? _fcmToken;
   static Function(Map<String, dynamic>)? _onMessageCallback;
 
@@ -32,6 +33,12 @@ class NotificationService {
     // Get and store FCM token
     _fcmToken = await _firebaseMessaging.getToken();
     print('FCM Token: $_fcmToken');
+
+    String? userId = await getUserId();
+    if (userId != null && _fcmToken != null) {
+      await _userService.saveFCMToken(userId, _fcmToken!);
+    }
+
 
     // Handle token refresh
     _firebaseMessaging.onTokenRefresh.listen((token) {

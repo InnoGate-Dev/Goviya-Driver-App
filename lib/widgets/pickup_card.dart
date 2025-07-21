@@ -30,7 +30,7 @@ class PickupCard extends StatelessWidget {
       case PickupStatus.ontheway:
         return 'On the Way';
       case PickupStatus.completed:
-        return 'Completed';
+        return 'complete';
       case PickupStatus.picked:
         return 'Picked';
       case PickupStatus.error:
