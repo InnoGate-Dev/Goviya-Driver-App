@@ -19,7 +19,6 @@ Future<void> main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // 📥 Register background message handler
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   await NotificationService.initialize();
   runApp(const LogisticsApp());
@@ -67,7 +66,6 @@ class _SplashScreenState extends State<SplashScreen> {
     // await NotificationService.initialize();
   }
 
-  // 🛑 Request notification permission (iOS + Android 13+)
   void _requestNotificationPermission() async {
     FirebaseMessaging messaging = FirebaseMessaging.instance;
     NotificationSettings settings = await messaging.requestPermission(
@@ -78,7 +76,6 @@ class _SplashScreenState extends State<SplashScreen> {
     print('🔔 Notification permission status: ${settings.authorizationStatus}');
   }
 
-  // 🔁 Setup listeners for foreground & tapped notifications
   void _handleNotificationListeners() {
     // When app is in foreground
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -130,17 +127,18 @@ class _SplashScreenState extends State<SplashScreen> {
       if (user != null) {
         // ✅ User is signed in
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => DashboardScreen()), // replace with your actual home/dashboard
+          MaterialPageRoute(
+            builder: (_) => DashboardScreen(),
+          ), // replace with your actual home/dashboard
         );
       } else {
         // ❌ User not signed in
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const LoginPage()),
-        );
+        Navigator.of(
+          context,
+        ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginPage()));
       }
     }
   }
-
 
   @override
   Widget build(BuildContext context) {

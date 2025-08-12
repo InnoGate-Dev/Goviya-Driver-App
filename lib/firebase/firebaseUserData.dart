@@ -8,10 +8,11 @@ class FirestoreUserService {
 
   Future<dynamic> CheckIsDriverActive(String DriverId) async {
     try {
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection("driver_data")
-          .where("uid", isEqualTo: DriverId)
-          .get();
+      final querySnapshot =
+          await FirebaseFirestore.instance
+              .collection("driver_data")
+              .where("uid", isEqualTo: DriverId)
+              .get();
 
       if (querySnapshot.docs.isEmpty) {
         throw Exception("User data not Found");
@@ -30,10 +31,11 @@ class FirestoreUserService {
 
   Future<Map<String, dynamic>> GetUserDetailById(String DriverId) async {
     try {
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection("driver_data")
-          .where("uid", isEqualTo: DriverId)
-          .get();
+      final querySnapshot =
+          await FirebaseFirestore.instance
+              .collection("driver_data")
+              .where("uid", isEqualTo: DriverId)
+              .get();
 
       if (querySnapshot.docs.isEmpty) {
         throw Exception("User data not Found");
@@ -54,10 +56,11 @@ class FirestoreUserService {
   // New method to get DriverData object
   Future<DriverData> GetDriverDataById(String DriverId) async {
     try {
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection("driver_data")
-          .where("uid", isEqualTo: DriverId)
-          .get();
+      final querySnapshot =
+          await FirebaseFirestore.instance
+              .collection("driver_data")
+              .where("uid", isEqualTo: DriverId)
+              .get();
 
       if (querySnapshot.docs.isEmpty) {
         throw Exception("User data not Found");
@@ -72,10 +75,11 @@ class FirestoreUserService {
 
   Future<void> updateUserName(String driverId, String newName) async {
     try {
-      final querySnapshot = await _db
-          .collection("driver_data")
-          .where("uid", isEqualTo: driverId)
-          .get();
+      final querySnapshot =
+          await _db
+              .collection("driver_data")
+              .where("uid", isEqualTo: driverId)
+              .get();
 
       if (querySnapshot.docs.isEmpty) {
         throw Exception("User data not found");
@@ -93,10 +97,11 @@ class FirestoreUserService {
 
   Future<void> updateUserPhone(String driverId, String newPhone) async {
     try {
-      final querySnapshot = await _db
-          .collection("driver_data")
-          .where("uid", isEqualTo: driverId)
-          .get();
+      final querySnapshot =
+          await _db
+              .collection("driver_data")
+              .where("uid", isEqualTo: driverId)
+              .get();
 
       if (querySnapshot.docs.isEmpty) {
         throw Exception("User data not found");
@@ -112,7 +117,10 @@ class FirestoreUserService {
     }
   }
 
-  Future<void> updateUserPassword(String currentPassword, String newPassword) async {
+  Future<void> updateUserPassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
     try {
       final user = _auth.currentUser;
       if (user == null) {
@@ -145,15 +153,17 @@ class FirestoreUserService {
   }
 
   // Update multiple fields at once
-  Future<void> updateUserDetails(String driverId, {
+  Future<void> updateUserDetails(
+    String driverId, {
     String? name,
     String? phone,
   }) async {
     try {
-      final querySnapshot = await _db
-          .collection("driver_data")
-          .where("uid", isEqualTo: driverId)
-          .get();
+      final querySnapshot =
+          await _db
+              .collection("driver_data")
+              .where("uid", isEqualTo: driverId)
+              .get();
 
       if (querySnapshot.docs.isEmpty) {
         throw Exception("User data not found");
@@ -171,7 +181,8 @@ class FirestoreUserService {
         updateData['phone'] = phone;
       }
 
-      if (updateData.length > 1) { // More than just the timestamp
+      if (updateData.length > 1) {
+        // More than just the timestamp
         await _db.collection("driver_data").doc(docId).update(updateData);
       }
     } catch (e) {
@@ -182,19 +193,18 @@ class FirestoreUserService {
   Future<void> saveFCMToken(String driverId, String FMCtoken) async {
     try {
       print("Call function to save FCM Token");
-      final querySnapshot = await _db
-          .collection("driver_data")
-          .where("uid", isEqualTo: driverId)
-          .get();
+      final querySnapshot =
+          await _db
+              .collection("driver_data")
+              .where("uid", isEqualTo: driverId)
+              .get();
 
       if (querySnapshot.docs.isEmpty) {
         throw Exception("User data not found");
       }
       print("FCM token : ${FMCtoken}");
       final docId = querySnapshot.docs.first.id;
-      final updateData = <String, dynamic>{
-         'FCM_token' : FMCtoken
-      };
+      final updateData = <String, dynamic>{'FCM_token': FMCtoken};
 
       await _db.collection("driver_data").doc(docId).update(updateData);
 
@@ -224,7 +234,9 @@ class FirestoreUserService {
   // Validate password strength
   bool isValidPassword(String password) {
     // At least 8 characters, contains letters and numbers
-    final passwordRegex = RegExp(r'^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$');
+    final passwordRegex = RegExp(
+      r'^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$',
+    );
     return passwordRegex.hasMatch(password);
   }
 }
